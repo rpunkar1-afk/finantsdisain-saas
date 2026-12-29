@@ -33,6 +33,16 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Väli 'input' puudub" }, 400);
   }
 
+  if (body.segment === "vke") {
+    const limits: Record<string, number> = { dscr: 1000, cost_structure: 1, tax_debt: 1e12 };
+    for (const [key, max] of Object.entries(limits)) {
+      const v = body.input[key];
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > max) {
+        return jsonResponse({ error: `Väli "${key}" on puudu või lubatud vahemikust väljas` }, 422);
+      }
+    }
+  }
+
   try {
     const result = body.segment === "vke" ? scoreVKE(body.input) : scoreKY(body.input);
     return jsonResponse(result, 200);

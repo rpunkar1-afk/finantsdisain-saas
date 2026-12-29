@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import ReadinessCard from "../components/ReadinessCard";
 import type { KYReadinessInput, KYReadinessResult } from "../lib/ky/readiness";
 import type { GrantProgram } from "../api/grants";
+import { shownStatus } from "../lib/grants/status";
 
 const GENERAL_MEETING_OPTIONS = [
   { value: "two_thirds_majority", label: "2/3 häälteenamus saavutatud" },
@@ -44,10 +45,10 @@ export default function KY() {
       const data: KYReadinessResult = await res.json();
       setResult(data);
 
-      const grantsRes = await fetch("/api/grants?segment=ky&status=open");
+      const grantsRes = await fetch("/api/grants?segment=ky");
       if (grantsRes.ok) {
         const { grants: g } = await grantsRes.json();
-        setGrants(g);
+        setGrants((g as GrantProgram[]).filter((x) => ["avatud", "peagi"].includes(shownStatus(x))));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
+import Head from "next/head";
 import ReportView from "../components/ReportView";
 import type { Report, ReportInput } from "../lib/reporting";
 
@@ -64,14 +65,25 @@ export default function ReportPage() {
 
   return (
     <div className="page">
+      <Head>
+        <title>Raport – Finantsdisain</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
       {loading && <p className="text-soft">Genereerin raportit…</p>}
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          <p>{error}</p>
+          <button type="button" className="button" onClick={() => window.location.reload()}>Proovi uuesti</button>{" "}
+          <a href="/vke">Tagasi andmete juurde</a>
+        </div>
+      )}
       {report && (
         <>
           <ReportView report={report} />
           {report.report_id && (
             <p className="text-soft mono" style={{ fontSize: "0.8rem", marginTop: "1rem" }}>
-              Püsiv link: /report?id={report.report_id}
+              Link sellele raportile selles arvutis:{" "}
+              <a className="report-link" href={`/report?id=${report.report_id}`}>/report?id={report.report_id}</a>
             </p>
           )}
         </>

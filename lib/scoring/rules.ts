@@ -46,7 +46,7 @@ export type ScoringRule = NumericRule | CategoricalRule;
 export const VKE_SCORING_RULES: ScoringRule[] = [
   {
     id: "dscr",
-    label: "DSCR (Debt Service Coverage Ratio)",
+    label: "Laenumaksete kate (DSCR)",
     type: "numeric_interval",
     weight: 25,
     unit: "ratio",
@@ -59,19 +59,19 @@ export const VKE_SCORING_RULES: ScoringRule[] = [
   },
   {
     id: "revenue_stability",
-    label: "Käibe stabiilsus (variatsioonikordaja CV + trend)",
+    label: "Käibe stabiilsus",
     type: "categorical",
         weight: 20,
     bands: [
-      { key: "cv_low_trend_up", points: 20, label: "CV < 0.15, positiivne trend" },
-      { key: "cv_low_trend_flat", points: 13, label: "CV < 0.15, stabiilne/langev trend, VÕI CV 0.15-0.30 positiivne" },
-      { key: "cv_mid_trend_flat", points: 7, label: "CV 0.15-0.30 stabiilne/langev, VÕI CV > 0.30 positiivne" },
-      { key: "cv_high_trend_down", points: 0, label: "CV > 0.30, langev trend" },
+      { key: "cv_low_trend_up", points: 20, label: "Ühtlane ja kasvab" },
+      { key: "cv_low_trend_flat", points: 13, label: "Ühtlane, ei kasva" },
+      { key: "cv_mid_trend_flat", points: 7, label: "Kõigub mõõdukalt" },
+      { key: "cv_high_trend_down", points: 0, label: "Kõigub palju ja väheneb" },
     ],
   },
   {
     id: "cost_structure",
-    label: "Kulustruktuur (püsikulude osakaal kogukuludest)",
+    label: "Püsikulude osakaal",
     type: "numeric_interval",
     weight: 15,
     unit: "ratio",
@@ -108,7 +108,7 @@ export const VKE_SCORING_RULES: ScoringRule[] = [
   },
   {
     id: "accounting_quality",
-    label: "Raamatupidamise kvaliteet (järjepidevus, viivised)",
+    label: "Raamatupidamine",
     type: "categorical",
     weight: 15,
     bands: [

@@ -4,7 +4,7 @@
 // Väljund: ühtne struktuur (date, amount, description, merchant, category, account, balance)
 
 import { normalizeStatement, type RawParseResult, type NormalizedStatement } from "../../lib/normalization";
-import { getStore } from "@netlify/blobs";
+import { getStore } from "../../lib/storage";
 import { randomUUID } from "crypto";
 
 export const config = {

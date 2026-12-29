@@ -21,6 +21,7 @@ export default function UploadPDF({ onComplete }: UploadPDFProps) {
   const [state, setState] = useState<UploadState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [lastFile, setLastFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
 
   async function extractPageTexts(file: File): Promise<string[]> {
@@ -86,6 +87,7 @@ export default function UploadPDF({ onComplete }: UploadPDFProps) {
 
   async function handleFile(file: File) {
     setFileName(file.name);
+    setLastFile(file);
     setError(null);
     setProgress(null);
     setState("extracting");
@@ -171,7 +173,14 @@ export default function UploadPDF({ onComplete }: UploadPDFProps) {
         </p>
       )}
 
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          <p>{error.includes("ANTHROPIC_API_KEY") ? "Väljavõtte lugemine pole veel seadistatud. Proovi näidisega või sisesta andmed käsitsi." : error}</p>
+          {lastFile && !error.includes("ANTHROPIC_API_KEY") && (
+            <button type="button" className="button" onClick={() => handleFile(lastFile)}>Proovi uuesti</button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

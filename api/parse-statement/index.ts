@@ -9,7 +9,7 @@
 // Toetab: Nordea, Swedbank, SEB pangaväljavõtted
 
 import Anthropic from "@anthropic-ai/sdk";
-import { getStore } from "@netlify/blobs";
+import { getStore } from "../../lib/storage";
 import { randomUUID } from "crypto";
 
 export const config = {

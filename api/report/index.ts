@@ -4,7 +4,8 @@
 // Väljund: Report (narratiivsed sektsioonid + raw_data)
 
 import { generateReport, type ReportInput, type Report } from "../../lib/reporting";
-import { getStore } from "@netlify/blobs";
+import { buildPlainReport } from "../../lib/reporting/plain";
+import { getStore } from "../../lib/storage";
 import { randomUUID } from "crypto";
 
 export const config = {
@@ -34,11 +35,6 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    return jsonResponse({ error: "Server misconfiguration: ANTHROPIC_API_KEY puudub" }, 500);
-  }
-
   let input: ReportInput;
   try {
     input = (await req.json()) as ReportInput;
@@ -54,7 +50,15 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    const report: Report = await generateReport(input, apiKey);
+    // Ilma võtmeta või API tõrke korral koostatakse raport ainult arvutatud andmetest.
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    let report: Report;
+    try {
+      report = apiKey ? await generateReport(input, apiKey) : buildPlainReport(input);
+    } catch (err) {
+      console.error("Tehisaru raport ebaõnnestus:", err);
+      report = buildPlainReport(input);
+    }
     const reportId = randomUUID();
     report.report_id = reportId;
 

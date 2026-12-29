@@ -1,13 +1,16 @@
+import Head from "next/head";
 import PeeterChat from "../components/PeeterChat";
 
 export default function PeeterPage() {
   return (
-    <div className="page">
-      <div className="eyebrow">Vestlus</div>
-      <h1>Räägi Peetriga</h1>
-      <p className="text-soft" style={{ marginBottom: "1.5rem" }}>
-        Peeter kaardistab su olukorra ja koostab õige dokumendi. Numbreid ta ise ei arva —
-        need küsib ta sinult ja kinnitad enne, kui need dokumenti lähevad.
+    <div className="page-wide">
+      <Head>
+        <title>Vestlus Peetriga – Finantsdisain</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
+      <h1>Vestlus Peetriga</h1>
+      <p className="text-soft">
+        Üks küsimus korraga. Küsimused on kindlaks määratud ja vastused jäävad sinu brauserisse.
       </p>
       <PeeterChat />
     </div>

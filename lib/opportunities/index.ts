@@ -52,8 +52,8 @@ export function generateVKEActionPlan(scoringResult: ScoringResult): ActionItem[
       title: CATEGORY_LABELS.dscr_improvement,
       description:
         dscr.points === 0
-          ? "DSCR on alla 1.2 — kriitiline tase. Suurendage rahavoogu (lisamüük, hinnatõus) või vähendage lühiajalisi kohustusi enne laenutaotlust."
-          : `Praegune DSCR band: "${dscr.bandLabel}". Suurendage rahavoogu või vähendage lühiajalisi kohustusi, et jõuda järgmisse läveni (1.4 või 1.6).`,
+          ? "DSCR on alla 1.2 — kriitiline tase. Suurenda rahavoogu (lisamüük, hinnatõus) või vähenda lühiajalisi kohustusi enne laenutaotlust."
+          : `Sinu DSCR on vahemikus ${dscr.bandLabel}. Täispunktid saab alates 1,6: suurenda rahavoogu või vähenda laenumakseid.`,
       related_criterion: dscr.label,
     });
   }
@@ -67,8 +67,8 @@ export function generateVKEActionPlan(scoringResult: ScoringResult): ActionItem[
       title: CATEGORY_LABELS.cost_optimization,
       description:
         costStructure.points === 0
-          ? "Püsikulude osakaal on üle 80% kogukuludest — struktuurne risk. Analüüsige suurimaid püsikulukirjeid (üür, tarkvaralitsentsid, personal) ja kaaluge lepingute renegotsimist."
-          : `Praegune kulustruktuur: "${costStructure.bandLabel}". Vähendage püsikulude osakaalu, et jõuda järgmisse läveni.`,
+          ? "Püsikulude osakaal on üle 80% kogukuludest — struktuurne risk. Vaata üle suurimad püsikulukirjeid (üür, tarkvaralitsentsid, personal) ja räägi lepingud uuesti läbi."
+          : `Praegune kulustruktuur: "${costStructure.bandLabel}". Vähenda püsikulude osakaalu, et jõuda järgmisse läveni.`,
       related_criterion: costStructure.label,
     });
   }
@@ -82,8 +82,8 @@ export function generateVKEActionPlan(scoringResult: ScoringResult): ActionItem[
       title: CATEGORY_LABELS.tax_debt_elimination,
       description:
         taxDebt.points === 0
-          ? "Maksuvõlg on 1000 EUR või rohkem. Koostage EMTA-ga maksegraafik ja likvideerige võlg täielikult enne taotluse esitamist — see on enamikul laenuandjatel eliminatsioonikriteerium."
-          : "Väike maksuvõlg tuvastatud. Likvideerige see enne taotluse esitamist, et saavutada 0 EUR tase.",
+          ? "Maksuvõlg on 1000 EUR või rohkem. Lepi Maksu- ja Tolliametiga kokku maksegraafik ja tasu võlg täielikult enne taotluse esitamist — see on enamikul laenuandjatel eliminatsioonikriteerium."
+          : "Väike maksuvõlg tuvastatud. Tasu see enne taotluse esitamist, et saavutada 0 EUR tase.",
       related_criterion: taxDebt.label,
     });
   }
@@ -97,8 +97,8 @@ export function generateVKEActionPlan(scoringResult: ScoringResult): ActionItem[
       title: CATEGORY_LABELS.statement_cleanup,
       description:
         accountingQuality.points === 0
-          ? "Raamatupidamine on ebajärjepidev ja sisaldab viiviseid. Tagage regulaarne, kuupõhine kannete tegemine ja kõrvaldage kõik olemasolevad viivised enne taotlust."
-          : `Praegune raamatupidamise kvaliteet: "${accountingQuality.bandLabel}". Parandage järjepidevust või kõrvaldage viivised.`,
+          ? "Raamatupidamine on ebajärjepidev ja sisaldab viiviseid. Tee raamatupidamise kandeid iga kuu ja tasu kõik viivised enne taotlust."
+          : `Praegune raamatupidamise kvaliteet: "${accountingQuality.bandLabel}". Paranda järjepidevust või tasu viivised.`,
       related_criterion: accountingQuality.label,
     });
   }
@@ -111,8 +111,8 @@ export function generateVKEActionPlan(scoringResult: ScoringResult): ActionItem[
       title: CATEGORY_LABELS.statement_cleanup,
       description:
         revenueStability.points === 0
-          ? "Käibe volatiilsus on kõrge ja trend langev. Dokumenteerige hooajalisuse põhjused pangale/laenuandjale ja koostage tegevuskava tulubaasi stabiliseerimiseks."
-          : `Praegune käibe stabiilsus: "${revenueStability.bandLabel}". Stabiliseerige tulubaas või dokumenteerige hooajalisuse põhjused.`,
+          ? "Käibe volatiilsus on kõrge ja trend langev. Selgita pangale kirjalikult hooajalisuse põhjused ja koosta tegevuskava tulubaasi stabiliseerimiseks."
+          : `Praegune käibe stabiilsus: "${revenueStability.bandLabel}". Stabiliseeri tulu või pane kirja hooajalisuse põhjused.`,
       related_criterion: revenueStability.label,
     });
   }
@@ -124,7 +124,7 @@ export function generateVKEActionPlan(scoringResult: ScoringResult): ActionItem[
       priority: (risk_level as RiskLevel) === "kõrge" ? "high" : "medium",
       title: CATEGORY_LABELS.equity_increase,
       description:
-        "Kaaluge omakapitali suurendamist (omanike sissemakse, jaotamata kasumi säilitamine) — see parandab üldist finantsstabiilsust ja vähendab sõltuvust võõrkapitalist, mis on positiivne signaal kõigile laenuandjatele.",
+        "Kaalu omakapitali suurendamist (omanike sissemakse, jaotamata kasumi säilitamine) — see parandab üldist finantsstabiilsust ja vähendab sõltuvust võõrkapitalist, mis on positiivne signaal kõigile laenuandjatele.",
       related_criterion: "Üldine riskitase",
     });
   }

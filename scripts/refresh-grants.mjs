@@ -7,8 +7,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { splitUpdate } from './grants-merge.mjs';
 
 const DATA_PATH = path.join(process.cwd(), 'api/grants/data.json');
+const PROPOSED_PATH = path.join(process.env.RUNNER_TEMP || '.', 'grants.proposed.json');
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-5';
 
@@ -38,6 +40,11 @@ async function fetchSourceText(url) {
     }
     const text = await page.innerText('body').catch(() => null);
     await browser.close();
+    if (text && /Performing security verification|Just a moment\.\.\./.test(text)) {
+      console.error('Robotikontroll, lehte ei saanud (' + url + ')');
+      await browser.close();
+      return null;
+    }
     if (!text || text.length < 200) {
       console.error('Fetch andis liiga vahe sisu (' + url + '): ' + (text ? text.length : 0) + ' marki');
       return null;
@@ -62,7 +69,7 @@ async function extractUpdate(grant, sourceText) {
     sourceText ?? '(lehte ei onnestunud laadida)',
     '',
     'ULESANNE:',
-    'Tagasta AINULT JSON (sama struktuuriga nagu praegune kirje, valjad: id, name, provider, target_segment, status, round_opens, round_closes, round_notes, max_amount_eur, funding_rate, requirements, description, source_url, last_verified).',
+    'Tagasta AINULT JSON (sama struktuuriga nagu praegune kirje, valjad: id, name, provider, target_segment, status, round_opens, round_closes, round_notes, max_amount_eur, funding_rate, requirements, description, source_url, last_verified, own_contribution, deadline_note, checked_via).',
     '',
     'REEGLID:',
     '- Kui allikatekst ei anna selget toendit muutuse kohta mone valja osas, JATA see valja TAPSELT samaks mis praeguses kirjes. Ara oleta ega genereeri infot, mida tekstis pole.',
@@ -97,69 +104,52 @@ async function extractUpdate(grant, sourceText) {
   return JSON.parse(jsonMatch[0]);
 }
 
-function deepEqualExcept(a, b, excludeKeys) {
-  const ak = Object.keys(a).filter((k) => !excludeKeys.includes(k));
-  const bk = Object.keys(b).filter((k) => !excludeKeys.includes(k));
-  if (ak.length !== bk.length) return false;
-  for (const k of ak) {
-    if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) return false;
-  }
-  return true;
-}
-
 async function main() {
-  const raw = await fs.readFile(DATA_PATH, 'utf-8');
-  const grants = JSON.parse(raw);
+  const grants = JSON.parse(await fs.readFile(DATA_PATH, 'utf-8'));
+  const checked = [];
+  const failed = [];
 
-  let anyChange = false;
-  let materialChange = false;
-  const diffLines = [];
-
-  const updated = [];
   for (const grant of grants) {
     console.log('--- ' + grant.id + ' ---');
     const sourceText = await fetchSourceText(grant.source_url);
-    let next;
-    try {
-      next = await extractUpdate(grant, sourceText);
-    } catch (err) {
-      console.error('Viga kirje ' + grant.id + ' tootlemisel: ' + err.message);
-      updated.push(grant);
+    if (sourceText === null) {
+      failed.push(grant.id + ' (lehte ei saanud)');
+      checked.push(null);
       continue;
     }
-
-    const sameContent = deepEqualExcept(grant, next, ['last_verified']);
-    if (next.last_verified !== grant.last_verified) anyChange = true;
-    console.log(grant.id + ': last_verified ' + grant.last_verified + ' -> ' + next.last_verified + ', sisu muutus: ' + !sameContent);
-
-    if (!sameContent) {
-      materialChange = true;
-      anyChange = true;
-      diffLines.push('### ' + grant.name + ' (' + grant.id + ')');
-      for (const key of Object.keys(next)) {
-        if (key === 'last_verified') continue;
-        if (JSON.stringify(grant[key]) !== JSON.stringify(next[key])) {
-          diffLines.push('- **' + key + '**: `' + JSON.stringify(grant[key]) + '` -> `' + JSON.stringify(next[key]) + '`');
-        }
-      }
+    try {
+      checked.push({ ...(await extractUpdate(grant, sourceText)), last_verified: today, checked_via: 'leht' });
+    } catch (err) {
+      console.error('Viga kirje ' + grant.id + ' tootlemisel: ' + err.message);
+      failed.push(grant.id);
+      checked.push(null);
     }
-    updated.push(next);
   }
 
-  await fs.writeFile(DATA_PATH, JSON.stringify(updated, null, 2) + '\n', 'utf-8');
+  const { safe, proposed, changed } = splitUpdate(grants, checked);
+  const json = (value) => JSON.stringify(value, null, 2) + '\n';
+  const anyChange = json(safe) !== json(grants);
+  await fs.writeFile(DATA_PATH, json(safe), 'utf-8');
+  await fs.writeFile(PROPOSED_PATH, json(proposed), 'utf-8');
+
+  const diff = changed.flatMap(({ grant, next, keys }) => [
+    '### ' + grant.name + ' (' + grant.id + ')',
+    ...keys.map((k) => '- **' + k + '**: `' + JSON.stringify(grant[k]) + '` -> `' + JSON.stringify(next[k]) + '`'),
+  ]);
 
   const outPath = process.env.GITHUB_OUTPUT;
   if (outPath) {
-    const prBody = materialChange
-      ? 'Automaatne kontroll (' + today + ') leidis sisulisi muutusi toetuste andmetes.\n\n' + diffLines.join('\n') + '\n\nPalun vaata ule ja mergi, kui korrektne.'
+    const prBody = changed.length
+      ? 'Automaatne kontroll (' + today + ') leidis sisulisi muutusi toetuste andmetes.\n\n' + diff.join('\n') + '\n\nPalun vaata ule ja mergi, kui korrektne.'
       : '';
     await fs.appendFile(
       outPath,
-      'any_change=' + anyChange + '\nmaterial_change=' + materialChange + '\npr_body<<EOF\n' + prBody + '\nEOF\n'
+      'any_change=' + anyChange + '\nmaterial_change=' + changed.length + '\nfailed=' + failed.join(', ') + '\npr_body<<EOF\n' + prBody + '\nEOF\n'
     );
   }
 
-  console.log('any_change=' + anyChange + ' material_change=' + materialChange);
+  console.log('any_change=' + anyChange + ' material_change=' + changed.length + ' failed=' + failed.length);
+  if (failed.length) console.log('::error::Kontrollimata: ' + failed.join(', '));
 }
 
 main().catch((err) => {

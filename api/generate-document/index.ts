@@ -8,7 +8,7 @@
 import { generateDocument, type GeneratedDocument } from "../../lib/documents/generate";
 import { getDocumentType } from "../../lib/documents/registry";
 import { validateDocumentInput } from "../../lib/documents/validate";
-import { getStore } from "@netlify/blobs";
+import { getStore } from "../../lib/storage";
 import { randomUUID } from "crypto";
 
 export const config = {

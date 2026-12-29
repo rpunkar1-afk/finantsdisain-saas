@@ -1,301 +1,319 @@
-import { useState } from "react";
-import { useRouter } from "next/router";
+import { useEffect, useState } from "react";
+import Head from "next/head";
 import UploadPDF from "../components/UploadPDF";
-import ScoreCard from "../components/ScoreCard";
-import type { ParseStatementResult } from "../api/parse-statement";
+import VKEResults from "../components/VKEResults";
 import { computeCostStructure, type NormalizedStatement } from "../lib/normalization";
+import { demoStatement } from "../lib/demoStatement";
 import type { ScoringResult } from "../lib/scoring";
 import type { ActionItem } from "../lib/opportunities";
 import type { GrantProgram } from "../api/grants";
 
-interface VKEFormState {
-  dscr: string;
-  revenue_stability: string;
-  cost_structure: string;
-  tax_debt: string;
-  company_age: string;
-  accounting_quality: string;
+const STORAGE_KEY = "finantsdisain_vke_v1";
+
+const SELECTS = {
+  revenue_stability: {
+    label: "Käive viimastel kuudel",
+    options: [
+      ["cv_low_trend_up", "Ühtlane ja kasvab"],
+      ["cv_low_trend_flat", "Ühtlane, ei kasva"],
+      ["cv_mid_trend_flat", "Kõigub mõõdukalt"],
+      ["cv_high_trend_down", "Kõigub palju ja väheneb"],
+    ],
+  },
+  company_age: {
+    label: "Ettevõtte vanus",
+    options: [
+      ["0m_6m", "Kuni 6 kuud"],
+      ["6m_12m", "6–12 kuud"],
+      ["1y_3y", "1–3 aastat"],
+      ["3y_plus", "Üle 3 aasta"],
+    ],
+  },
+  accounting_quality: {
+    label: "Raamatupidamine ja arvete maksmine",
+    options: [
+      ["consistent_no_arrears", "Korras, viiviseid pole"],
+      ["consistent_minor_arrears", "Korras, väikesed viivised"],
+      ["inconsistent_no_arrears", "Ebaühtlane, viiviseid pole"],
+      ["inconsistent_with_arrears", "Ebaühtlane, viivistega"],
+    ],
+  },
+} as const;
+
+const EMPTY = {
+  entity_name: "",
+  dscr: "",
+  cost_percent: "",
+  tax_debt: "",
+  revenue_stability: "",
+  company_age: "",
+  accounting_quality: "",
+  cash: "",
+  payments: "",
+};
+type Form = typeof EMPTY;
+
+export interface VKEResult {
+  score: ScoringResult;
+  actions: ActionItem[];
+  grants: GrantProgram[] | null;
 }
 
-const REVENUE_STABILITY_OPTIONS = [
-  { value: "cv_low_trend_up", label: "Stabiilne, kasvav trend" },
-  { value: "cv_low_trend_flat", label: "Stabiilne, muutumatu trend" },
-  { value: "cv_mid_trend_flat", label: "Keskmine kõikuvus" },
-  { value: "cv_high_trend_down", label: "Kõikuv, langev trend" },
-];
+// Eesti kirjaviis: "45 000,50" -> 45000.5. Tühi või vigane -> NaN.
+const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(/\s/g, "").replace(",", ".")));
 
-const COMPANY_AGE_OPTIONS = [
-  { value: "0m_6m", label: "0-6 kuud" },
-  { value: "6m_12m", label: "6-12 kuud" },
-  { value: "1y_3y", label: "1-3 aastat" },
-  { value: "3y_plus", label: "3+ aastat" },
-];
+function validate(f: Form): Partial<Record<keyof Form, string>> {
+  const errors: Partial<Record<keyof Form, string>> = {};
+  if (!(num(f.dscr) >= 0 && num(f.dscr) <= 1000)) errors.dscr = "Sisesta arv, näiteks 1,4. Kui sa ei tea, kasuta arvutajat.";
+  if (!(num(f.cost_percent) >= 0 && num(f.cost_percent) <= 100)) errors.cost_percent = "Sisesta protsent vahemikus 0–100.";
+  if (!(num(f.tax_debt) >= 0)) errors.tax_debt = "Sisesta summa eurodes. Kui võlga pole, kirjuta 0.";
+  for (const key of ["revenue_stability", "company_age", "accounting_quality"] as const) {
+    if (!f[key]) errors[key] = "Vali üks vastus.";
+  }
+  return errors;
+}
 
-const ACCOUNTING_QUALITY_OPTIONS = [
-  { value: "consistent_no_arrears", label: "Järjepidev, viivisteta" },
-  { value: "consistent_minor_arrears", label: "Järjepidev, väiksed viivised" },
-  { value: "inconsistent_no_arrears", label: "Ebajärjepidev, viivisteta" },
-  { value: "inconsistent_with_arrears", label: "Ebajärjepidev, viivistega" },
-];
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `Päring ebaõnnestus (${res.status})`);
+  }
+  return res.json();
+}
 
 export default function VKE() {
-  const router = useRouter();
-  const [normalized, setNormalized] = useState<NormalizedStatement | null>(null);
-  const [form, setForm] = useState<VKEFormState>({
-    dscr: "",
-    revenue_stability: "cv_low_trend_up",
-    cost_structure: "",
-    tax_debt: "",
-    company_age: "3y_plus",
-    accounting_quality: "consistent_no_arrears",
-  });
-  const [scoreResult, setScoreResult] = useState<ScoringResult | null>(null);
-  const [actionPlan, setActionPlan] = useState<ActionItem[] | null>(null);
-  const [grants, setGrants] = useState<GrantProgram[] | null>(null);
-  const [entityName, setEntityName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [form, setForm] = useState<Form>(EMPTY);
+  const [statement, setStatement] = useState<NormalizedStatement | null>(null);
+  const [source, setSource] = useState<"väljavõte" | "näidis" | "käsitsi">("käsitsi");
+  const [result, setResult] = useState<VKEResult | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
+  const [failure, setFailure] = useState<{ message: string; retry: () => void } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [restored, setRestored] = useState(false);
 
-  function handleUploadComplete(_parsed: ParseStatementResult, norm: NormalizedStatement) {
-    setNormalized(norm);
-    const summary = computeCostStructure(norm);
-    const suggestedRatio = summary.ratio !== null ? summary.ratio.toFixed(2) : "";
-    setForm((f) => ({ ...f, cost_structure: suggestedRatio }));
+  // Lehe värskendamine ei tohi andmeid kustutada.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved) {
+        setStep(saved.step);
+        setForm({ ...EMPTY, ...saved.form });
+        setStatement(saved.statement);
+        setSource(saved.source);
+        setResult(saved.result);
+      }
+    } catch {}
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ step, form, statement, source, result }));
+    } catch {}
+  }, [restored, step, form, statement, source, result]);
+
+  const set = (key: keyof Form, value: string) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    setErrors((e) => ({ ...e, [key]: undefined }));
+  };
+
+  function useStatement(norm: NormalizedStatement, from: "väljavõte" | "näidis") {
+    const { ratio } = computeCostStructure(norm);
+    setStatement(norm);
+    setSource(from);
+    if (ratio !== null) set("cost_percent", String(Math.round(ratio * 100)));
+    setStep(2);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
+  async function loadDemo() {
+    setFailure(null);
+    setBusy(true);
     try {
-      const input = {
-        dscr: parseFloat(form.dscr),
-        revenue_stability: form.revenue_stability,
-        cost_structure: parseFloat(form.cost_structure),
-        tax_debt: parseFloat(form.tax_debt),
-        company_age: form.company_age,
-        accounting_quality: form.accounting_quality,
-      };
-
-      const scoreRes = await fetch("/api/score", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ segment: "vke", input }),
-      });
-      if (!scoreRes.ok) {
-        const body = await scoreRes.json().catch(() => ({}));
-        throw new Error(body.error || `Skoorimine ebaõnnestus (${scoreRes.status})`);
-      }
-      const score: ScoringResult = await scoreRes.json();
-      setScoreResult(score);
-
-      const oppRes = await fetch("/api/opportunities", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(score),
-      });
-      if (oppRes.ok) {
-        const { action_plan } = await oppRes.json();
-        setActionPlan(action_plan);
-      }
-
-      const grantsRes = await fetch("/api/grants?segment=vke&status=open");
-      if (grantsRes.ok) {
-        const { grants: g } = await grantsRes.json();
-        setGrants(g);
-      }
+      useStatement(await postJson<NormalizedStatement>("/api/normalize", demoStatement()), "näidis");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setFailure({ message: (err as Error).message, retry: loadDemo });
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   }
 
-  function handleGenerateReport() {
-    if (!scoreResult) return;
-    const reportInput = {
-      profile: {
-        entity_name: entityName || "Nimetu ettevõte",
+  async function calculate() {
+    setFailure(null);
+    setBusy(true);
+    try {
+      const score = await postJson<ScoringResult>("/api/score", {
         segment: "vke",
-        period_analyzed: normalized
-          ? `${normalized.transactions[0]?.date ?? "?"} – ${normalized.transactions[normalized.transactions.length - 1]?.date ?? "?"}`
-          : "Manuaalne sisend",
-      },
-      scoringResult: scoreResult,
-      actionPlan: actionPlan ?? [],
-      matchedGrants: (grants ?? []).map((g) => ({
-        id: g.id,
-        name: g.name,
-        provider: g.provider,
-        max_amount_eur: g.max_amount_eur,
-        funding_rate: g.funding_rate,
-      })),
-    };
-    sessionStorage.setItem("finantsdisain_report_input", JSON.stringify(reportInput));
-    router.push("/report");
+        input: {
+          dscr: num(form.dscr),
+          cost_structure: num(form.cost_percent) / 100,
+          tax_debt: num(form.tax_debt),
+          revenue_stability: form.revenue_stability,
+          company_age: form.company_age,
+          accounting_quality: form.accounting_quality,
+        },
+      });
+      const { action_plan } = await postJson<{ action_plan: ActionItem[] }>("/api/opportunities", score);
+      const grants = await fetch("/api/grants?segment=vke")
+        .then((r) => (r.ok ? r.json().then((d) => d.grants as GrantProgram[]) : null))
+        .catch(() => null);
+      setResult({ score, actions: action_plan, grants });
+      setStep(3);
+      window.scrollTo(0, 0);
+    } catch (err) {
+      setFailure({ message: (err as Error).message, retry: calculate });
+    } finally {
+      setBusy(false);
+    }
   }
 
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const found = validate(form);
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) document.getElementById(first)?.focus();
+    else calculate();
+  }
+
+  function reset() {
+    if (!window.confirm("Kustutan sisestatud andmed ja alustan uuesti?")) return;
+    setForm(EMPTY);
+    setStatement(null);
+    setResult(null);
+    setSource("käsitsi");
+    setStep(1);
+  }
+
+  const dscrHelp = num(form.cash) >= 0 && num(form.payments) > 0 ? num(form.cash) / num(form.payments) : null;
+  const summary = statement ? computeCostStructure(statement) : null;
+
+  // Tavaline funktsioon (mitte komponent), et sisestamisel fookus ei kaoks.
+  const input = (id: keyof Form, label: string, help?: string) => (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        inputMode={id === "entity_name" ? "text" : "decimal"}
+        value={form[id]}
+        onChange={(e) => set(id, e.target.value)}
+        aria-invalid={!!errors[id]}
+        aria-describedby={`${id}-note`}
+      />
+      <p id={`${id}-note`} className={errors[id] ? "field-error" : "field-help"}>
+        {errors[id] ?? help}
+      </p>
+    </div>
+  );
+
   return (
-    <div className="page">
-      <div className="eyebrow">VKE</div>
-      <h1>Finantsvalmiduse hindamine</h1>
+    <div className={step === 3 ? "page-wide" : "page"}>
+      <Head>
+        <title>Ettevõtte finantsvalmidus – Finantsdisain</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
+      <h1>Ettevõtte finantsvalmidus</h1>
+      <ol className="steps no-print">
+        {["Andmed", "Näitajad", "Tulemus"].map((name, i) => (
+          <li key={name} className={step > i + 1 ? "done" : ""} aria-current={step === i + 1 ? "step" : undefined}>
+            {i + 1}. {name}
+          </li>
+        ))}
+      </ol>
 
-      <div className="card">
-  <p className="text-soft" style={{ marginTop: 0 }}>
-    Pole kindel, kas täisanalüüs on praegu mõttekas? Täitke 2-minutiline eelkvalifitseerimise
-    vorm — saate kiire suuna, kuhu edasi minna.
-  </p>
-  <a
-    className="button secondary small"
-    href="https://tally.so/r/J9j4ld"
-    target="_blank"
-    rel="noopener noreferrer"
-  >
-    Kiirvorm →
-  </a>
-</div>
-
-<div className="card">
-        <h3>1. Pangaväljavõte (valikuline, abistav)</h3>
-        <UploadPDF onComplete={handleUploadComplete} />
-        {normalized && (
-          <p className="text-soft mono" style={{ fontSize: "0.85rem" }}>
-            {normalized.transactions.length} tehingut tuvastatud. Kulustruktuuri väli täideti
-            soovitusliku väärtusega — kontrollige ja korrigeerige vajadusel.
-          </p>
-        )}
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <div className="card">
-          <h3>2. Finantsnäitajad</h3>
-          <div className="field">
-            <label>Ettevõtte nimi</label>
-            <input type="text" value={entityName} onChange={(e) => setEntityName(e.target.value)} />
-          </div>
-          <div className="grid-2">
-            <div className="field">
-              <label>DSCR (võlateenindussuhe)</label>
-              <input
-                type="number"
-                step="0.01"
-                required
-                value={form.dscr}
-                onChange={(e) => setForm({ ...form, dscr: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label>Kulustruktuur (püsikulude osakaal, 0-1)</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="1"
-                required
-                value={form.cost_structure}
-                onChange={(e) => setForm({ ...form, cost_structure: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label>Maksuvõlg (EUR)</label>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                required
-                value={form.tax_debt}
-                onChange={(e) => setForm({ ...form, tax_debt: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label>Käibe stabiilsus</label>
-              <select
-                value={form.revenue_stability}
-                onChange={(e) => setForm({ ...form, revenue_stability: e.target.value })}
-              >
-                {REVENUE_STABILITY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label>Ettevõtte vanus</label>
-              <select value={form.company_age} onChange={(e) => setForm({ ...form, company_age: e.target.value })}>
-                {COMPANY_AGE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label>Raamatupidamise kvaliteet</label>
-              <select
-                value={form.accounting_quality}
-                onChange={(e) => setForm({ ...form, accounting_quality: e.target.value })}
-              >
-                {ACCOUNTING_QUALITY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <button className="button" type="submit" disabled={loading}>
-            {loading ? "Arvutan…" : "Arvuta skoor"}
+      {failure && (
+        <div className="error-box" role="alert">
+          <p>{failure.message}. Sinu andmed on alles.</p>
+          <button type="button" className="button" onClick={failure.retry}>
+            Proovi uuesti
           </button>
         </div>
-      </form>
+      )}
 
-      {error && <div className="error-box">{error}</div>}
-
-      {scoreResult && (
+      {step === 1 && (
         <>
-          <div className="ledger-rule" />
-          <h2>Tulemus</h2>
-          <ScoreCard result={scoreResult} />
-
-          {actionPlan && actionPlan.length > 0 && (
-            <div className="card">
-              <h3>Tegevuskava</h3>
-              {actionPlan.map((a, i) => (
-                <div key={i} className="breakdown-row">
-                  <span>
-                    <strong>{a.title}</strong>
-                    <br />
-                    <span className="text-soft" style={{ fontSize: "0.85rem" }}>
-                      {a.description}
-                    </span>
-                  </span>
-                  <span className={`badge status-${a.priority === "high" ? "blocked" : "warning"}`}>
-                    {a.priority}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {grants && grants.length > 0 && (
-            <div className="card">
-              <h3>Sobivad toetused</h3>
-              {grants.map((g) => (
-                <div key={g.id} className="breakdown-row">
-                  <span>{g.name}</span>
-                  <span className="text-soft mono" style={{ fontSize: "0.85rem" }}>
-                    {g.max_amount_eur ? `kuni ${g.max_amount_eur.toLocaleString("et-EE")} EUR` : g.funding_rate}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <button className="button" style={{ marginTop: "1.5rem" }} onClick={handleGenerateReport}>
-            Genereeri raport
-          </button>
+          <div className="choices">
+            <button type="button" className="choice" onClick={loadDemo} disabled={busy}>
+              <strong>Proovi näidisega</strong>
+              <span>Väljamõeldud väljavõte, sinu andmeid pole vaja.</span>
+            </button>
+            <button type="button" className="choice" onClick={() => { setStatement(null); setSource("käsitsi"); setStep(2); }}>
+              <strong>Sisestan käsitsi</strong>
+              <span>Vasta kuuele küsimusele.</span>
+            </button>
+          </div>
+          <div className="card">
+            <h2>Lisa pangaväljavõte</h2>
+            <p className="text-soft">
+              PDF, Swedbank, SEB või Nordea. Tehingute lugemiseks saadetakse väljavõtte tekst Anthropicu tehisaru teenusele.
+            </p>
+            <UploadPDF onComplete={(_parsed, norm) => useStatement(norm, "väljavõte")} />
+          </div>
         </>
+      )}
+
+      {step === 2 && (
+        <form onSubmit={submit} noValidate className="card">
+          <h2>Kontrolli näitajaid</h2>
+          {summary && (
+            <p className="text-soft">
+              {source === "näidis" ? "NÄIDISANDMED. " : ""}
+              Väljavõttest: {summary.transactionCount} tehingut, {summary.periodStart} – {summary.periodEnd}. Püsikulude osakaal on
+              ette täidetud, kontrolli see üle.
+            </p>
+          )}
+          {input("entity_name", "Ettevõtte nimi (soovi korral)")}
+          {input("dscr", "DSCR: mitu korda katab raha laenumakseid", "Näiteks 1,4. Laenuta ettevõttel arvesta planeeritava laenu makseid.")}
+          <details>
+            <summary>Ma ei tea DSCR-i, arvuta</summary>
+            {input("cash", "Aastas laenumakseteks vaba raha (€)")}
+            {input("payments", "Laenu- ja liisingumaksed aastas (€)")}
+            <button
+              type="button"
+              className="button secondary"
+              disabled={dscrHelp === null}
+              onClick={() => set("dscr", dscrHelp!.toFixed(2).replace(".", ","))}
+            >
+              {dscrHelp === null ? "Täida mõlemad lahtrid" : `Kasuta väärtust ${dscrHelp.toFixed(2).replace(".", ",")}`}
+            </button>
+          </details>
+          <div className="grid-2">
+            {input("cost_percent", "Püsikulude osakaal kõigist kuludest (%)", "Üür, liising, kindlustus, kommunaalid.")}
+            {input("tax_debt", "Maksuvõlg (€)", "Kui võlga pole, kirjuta 0.")}
+          </div>
+          {(Object.keys(SELECTS) as (keyof typeof SELECTS)[]).map((key) => (
+            <div className="field" key={key}>
+              <label htmlFor={key}>{SELECTS[key].label}</label>
+              <select id={key} value={form[key]} onChange={(e) => set(key, e.target.value)} aria-invalid={!!errors[key]}>
+                <option value="">Vali…</option>
+                {SELECTS[key].options.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {errors[key] && <p className="field-error">{errors[key]}</p>}
+            </div>
+          ))}
+          <button className="button" type="submit" disabled={busy}>
+            {busy ? "Arvutan…" : "Arvuta skoor"}
+          </button>{" "}
+          <button type="button" className="button secondary" onClick={() => setStep(1)}>
+            Tagasi
+          </button>
+        </form>
+      )}
+
+      {step === 3 && result && (
+        <VKEResults
+          result={result}
+          entityName={form.entity_name}
+          statement={statement}
+          isDemo={source === "näidis"}
+          onEdit={() => setStep(2)}
+          onReset={reset}
+        />
       )}
     </div>
   );
