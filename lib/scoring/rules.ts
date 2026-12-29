@@ -139,14 +139,14 @@ export const KY_SCORING_RULES: ScoringRule[] = [
   },
   {
     id: "maintenance_fund_coverage",
-    label: "Hooldusfondi kate (EUR/m²)",
+    label: "Hooldusfondi kate (EUR/m² kuus)",
     type: "numeric_interval",
     weight: 30,
     unit: "EUR/m2",
     bands: [
-      { min: 1.0, max: Infinity, points: 30, label: ">= 1.0 EUR/m²" },
-      { min: 0.5, max: 1.0, points: 15, label: "0.5 - 1.0 EUR/m²" },
-      { min: -Infinity, max: 0.5, points: 0, label: "< 0.5 EUR/m²" },
+      { min: 1.0, max: Infinity, points: 30, label: ">= 1.0 EUR/m² kuus" },
+      { min: 0.5, max: 1.0, points: 15, label: "0.5 - 1.0 EUR/m² kuus" },
+      { min: -Infinity, max: 0.5, points: 0, label: "< 0.5 EUR/m² kuus" },
     ],
   },
   {

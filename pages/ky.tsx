@@ -10,7 +10,7 @@ type Form = Record<string, string>;
 
 const NUMBERS = [
   { id: "debt_percent", label: "Liikmete võlad, % majanduskuludest", help: "Küsi raamatupidajalt. Näiteks 4.", max: 100 },
-  { id: "maintenance_fund_coverage", label: "Hooldusfondi kate, €/m²", help: "Küsi raamatupidajalt. Näiteks 0,8.", max: 1000 },
+  { id: "maintenance_fund_coverage", label: "Hooldusfondi kate, €/m² kuus", help: "Küsi raamatupidajalt. Näiteks 0,8.", max: 1000 },
 ];
 const SELECTS = [
   { id: "general_meeting_decision", label: "Kas üldkoosolek on otsustanud?", options: [["two_thirds_majority", "Jah, vähemalt 2/3 poolt"], ["simple_majority", "Jah, üle poole poolt"], ["missing", "Otsust veel pole"]] },

@@ -64,7 +64,7 @@ function checkMaintenanceFund(coverage: number): ChecklistItem {
       id: "maintenance_fund",
       label: "Hooldusfondi kate",
       status: "ok",
-      detail: `Kate ${coverage.toFixed(2)} EUR/m² — tugev tase.`,
+      detail: `Kate ${coverage.toFixed(2)} EUR/m² kuus — tugev tase.`,
     };
   }
   if (coverage >= 0.5) {
@@ -72,14 +72,14 @@ function checkMaintenanceFund(coverage: number): ChecklistItem {
       id: "maintenance_fund",
       label: "Hooldusfondi kate",
       status: "warning",
-      detail: `Kate ${coverage.toFixed(2)} EUR/m² — vastuvõetav, kuid madalam tase võib nõrgendada taotlust.`,
+      detail: `Kate ${coverage.toFixed(2)} EUR/m² kuus — vastuvõetav, kuid madalam tase võib nõrgendada taotlust.`,
     };
   }
   return {
     id: "maintenance_fund",
     label: "Hooldusfondi kate",
     status: "blocked",
-    detail: `Kate ${coverage.toFixed(2)} EUR/m² on alla 0.5 EUR/m² miinimumi — suurenda sissemakseid enne taotlust.`,
+    detail: `Kate ${coverage.toFixed(2)} EUR/m² kuus on alla 0.5 EUR/m² kuus miinimumi — suurenda sissemakseid enne taotlust.`,
   };
 }
 
@@ -176,9 +176,9 @@ function buildNextSteps(checklist: ChecklistItem[]): string[] {
   }
 
   if (byId("maintenance_fund").status === "blocked") {
-    steps.push("Suurenda hooldusfondi sissemakseid, et tõsta kate vähemalt 0.5 EUR/m² tasemele.");
+    steps.push("Suurenda hooldusfondi sissemakseid, et tõsta kate vähemalt 0.5 EUR/m² kuus tasemele.");
   } else if (byId("maintenance_fund").status === "warning") {
-    steps.push("Kaalu hooldusfondi sissemaksete suurendamist üle 1.0 EUR/m² taseme, tugevamaks taotluseks.");
+    steps.push("Kaalu hooldusfondi sissemaksete suurendamist üle 1.0 EUR/m² kuus taseme, tugevamaks taotluseks.");
   }
 
   const blocked = checklist.some((c) => c.status === "blocked");

@@ -100,7 +100,7 @@ const VKE_SCORING_FIELDS: DocField[] = [
 const KY_FIELDS: DocField[] = [
   { id: "company_name", label: "Korteriühistu nimi", type: "text", required: true },
   { id: "ky_debt_ratio", label: "Liikmete võlgnevused osakaaluna majanduskuludest", type: "number", unit: "0-1", required: true, min: 0, max: 1, placeholder: "nt 0.04" },
-  { id: "maintenance_fund_coverage", label: "Hooldusfondi kate", type: "number", unit: "€/m²", required: true, min: 0, placeholder: "nt 0.8" },
+  { id: "maintenance_fund_coverage", label: "Hooldusfondi kate", type: "number", unit: "€/m² kuus", required: true, min: 0, placeholder: "nt 0.8" },
   {
     id: "general_meeting_decision",
     label: "Üldkoosoleku otsus laenu/investeeringu kohta",

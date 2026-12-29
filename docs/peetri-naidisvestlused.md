@@ -132,7 +132,7 @@ _Nupud: Ma ei tea_
 
 **Kasutaja:** 4%
 
-**Peeter:** Kui suur on hooldusfondi kate eurodes ruutmeetri kohta?  
+**Peeter:** Kui suur on hooldusfondi kate kuus eurodes ruutmeetri kohta?  
 _Nupud: Ma ei tea_
 
 **Kasutaja:** 0,8
@@ -153,10 +153,10 @@ See on eelhinnang. Otsuse teeb pank või toetuse andja.
 
 - Kontrolli, kas laenuandja nõuab 2/3 häälteenamust, ja vajadusel kutsu kokku uus üldkoosolek.
 - Kaasa tehniline konsultant projekti ettevalmistamiseks ja eelarve koostamiseks.
-- Kaalu hooldusfondi sissemaksete suurendamist üle 1.0 EUR/m² taseme, tugevamaks taotluseks.
+- Kaalu hooldusfondi sissemaksete suurendamist üle 1.0 EUR/m² kuus taseme, tugevamaks taotluseks.
 - Pane kokku dokumendid: üldkoosoleku protokoll, hooldusfondi väljavõte, energiamärgis ja tehniline kirjeldus. Küsi pangalt laenutingimused ja vaata toetuste lehelt, kas mõni voor on avatud.
 
-Kogutud: Teema: Korteriühistu remont; Üldkoosoleku otsus: Jah, üle poole poolt; Liikmete võlad: 4 %; Hooldusfondi kate: 0,8 €/m²; Energiamärgis: E; Tehniline konsultant: Ei
+Kogutud: Teema: Korteriühistu remont; Üldkoosoleku otsus: Jah, üle poole poolt; Liikmete võlad: 4 %; Hooldusfondi kate: 0,8 €/m² kuus; Energiamärgis: E; Tehniline konsultant: Ei
 
 ## 4. Toetuse otsija
 

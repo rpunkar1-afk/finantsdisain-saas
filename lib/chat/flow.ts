@@ -114,8 +114,8 @@ const Q = {
     number: { unit: "%", max: 100 }, unknown: "Ma ei tea",
   },
   fund: {
-    id: "maintenance_fund_coverage", label: "Hooldusfondi kate", text: "Kui suur on hooldusfondi kate eurodes ruutmeetri kohta?",
-    number: { unit: "€/m²" }, unknown: "Ma ei tea",
+    id: "maintenance_fund_coverage", label: "Hooldusfondi kate", text: "Kui suur on hooldusfondi kate kuus eurodes ruutmeetri kohta?",
+    number: { unit: "€/m² kuus" }, unknown: "Ma ei tea",
   },
   energy: {
     id: "energy_label", label: "Energiamärgis", text: "Mis energiaklass on majal?",
