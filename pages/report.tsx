@@ -32,7 +32,7 @@ export default function ReportPage() {
 
     const raw = sessionStorage.getItem("finantsdisain_report_input");
     if (!raw) {
-      setError("Raporti sisendandmeid ei leitud. Alustage VKE või KÜ lehelt.");
+      setError("Raporti sisendandmeid ei leitud. Alusta ettevõtte või ühistu lehelt.");
       setLoading(false);
       return;
     }

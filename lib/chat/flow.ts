@@ -204,6 +204,7 @@ export interface Result {
   steps: string[];
   links: { href: string; label: string; external?: boolean }[];
   vke?: { form: Record<string, string>; score: unknown; actions: unknown; grants: unknown };
+  ky?: { form: Record<string, string>; result: unknown };
 }
 
 /** Kutsub serverit. Antakse sisse, et testid saaksid kasutada sama loogikat. */
@@ -264,7 +265,17 @@ export async function resolveResult(a: Answers, call: Call, statusOf: StatusOf):
       score: r.score,
       risk: r.risk_level,
       steps: r.next_steps,
-      links: [{ href: "/ky", label: "Ava ühistu vaade" }],
+      links: [{ href: "/ky", label: "Ava täisvaade ja koosta raport" }],
+      ky: {
+        form: {
+          debt_percent: a.debt_percent,
+          maintenance_fund_coverage: a.maintenance_fund_coverage,
+          general_meeting_decision: a.general_meeting_decision,
+          energy_label: a.energy_label,
+          technical_consultant: a.technical_consultant === "yes" ? "engaged" : "not_engaged",
+        },
+        result: r,
+      },
     };
   }
 

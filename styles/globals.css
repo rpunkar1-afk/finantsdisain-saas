@@ -720,3 +720,5 @@ h3 {
 .hint { font-size: 0.88rem; margin: 4px 0; }
 .found { background: var(--color-accent-soft); border-radius: var(--radius); padding: 8px 14px; margin-top: 8px; }
 .found p { margin: 4px 0; }
+.doc-form textarea, .doc-form input, .doc-form select { width: 100%; font: inherit; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-line-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); }
+.doc-form textarea { resize: vertical; }

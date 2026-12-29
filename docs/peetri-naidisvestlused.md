@@ -151,10 +151,10 @@ _Nupud: Jah · Ei_
 
 See on eelhinnang. Otsuse teeb pank või toetuse andja.
 
-- Kontrollige, kas sihtlaenuandja nõuab 2/3 häälteenamust — vajadusel kutsuge kokku uus üldkoosolek.
-- Kaasake tehniline konsultant projekti ettevalmistamiseks ja eelarve koostamiseks.
-- Kaaluge hooldusfondi sissemaksete suurendamist üle 1.0 EUR/m² taseme, tugevamaks taotluseks.
-- Koostage taotlusdokumendid (üldkoosoleku protokoll, hooldusfondi väljavõte, energiamärgis, tehniline kirjeldus) ja esitage taotlus EIS portaali kaudu.
+- Kontrolli, kas laenuandja nõuab 2/3 häälteenamust, ja vajadusel kutsu kokku uus üldkoosolek.
+- Kaasa tehniline konsultant projekti ettevalmistamiseks ja eelarve koostamiseks.
+- Kaalu hooldusfondi sissemaksete suurendamist üle 1.0 EUR/m² taseme, tugevamaks taotluseks.
+- Pane kokku dokumendid: üldkoosoleku protokoll, hooldusfondi väljavõte, energiamärgis ja tehniline kirjeldus. Küsi pangalt laenutingimused ja vaata toetuste lehelt, kas mõni voor on avatud.
 
 Kogutud: Teema: Korteriühistu remont; Üldkoosoleku otsus: Jah, üle poole poolt; Liikmete võlad: 4 %; Hooldusfondi kate: 0,8 €/m²; Energiamärgis: E; Tehniline konsultant: Ei
 

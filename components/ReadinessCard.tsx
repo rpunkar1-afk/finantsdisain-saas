@@ -1,22 +1,26 @@
 import type { KYReadinessResult } from "../lib/ky/readiness";
 
-interface ReadinessCardProps {
-  result: KYReadinessResult;
-}
+export const CHECK_LABEL = { ok: "korras", warning: "tähelepanu", blocked: "takistus" } as const;
 
-export default function ReadinessCard({ result }: ReadinessCardProps) {
+export default function ReadinessCard({ result }: { result: KYReadinessResult }) {
+  const warnings = result.checklist.some((c) => c.status === "warning");
   return (
     <div className="card">
-      <div className="score-display">
-        <span className={`badge risk-${result.risk_level}`} style={{ fontSize: "0.95rem", padding: "0.4rem 0.9rem" }}>
-          {result.overall_ready ? "Taotlusvalmis" : "Ei ole veel taotlusvalmis"}
-        </span>
-      </div>
-      <p className="text-soft mono" style={{ fontSize: "0.85rem", marginTop: "0.5rem" }}>
-        Finantsskoor: {result.score} / 100 ({result.risk_level})
+      <h2 style={{ marginTop: 0 }}>
+        {!result.overall_ready ? "Ühistu pole veel valmis" : warnings ? "Takistusi pole, mõni asi vajab veel tähelepanu" : "Ühistu näib valmis"}
+      </h2>
+      <p>
+        <span className="outcome-score">{result.score}</span> / 100{" "}
+        <span className={`badge risk-${result.risk_level}`}>{result.risk_level} risk</span>
       </p>
+      <p className="text-soft">See on eelhinnang. Otsuse teeb pank või toetuse andja.</p>
 
-      <div className="ledger-rule" />
+      <h3>Mida teha edasi</h3>
+      <ol className="numbered-steps">
+        {result.next_steps.map((step, i) => (
+          <li key={i}>{step}</li>
+        ))}
+      </ol>
 
       <h3>Kontrollnimekiri</h3>
       {result.checklist.map((item) => (
@@ -24,22 +28,11 @@ export default function ReadinessCard({ result }: ReadinessCardProps) {
           <span>
             {item.label}
             <br />
-            <span className="text-soft" style={{ fontSize: "0.8rem" }}>
-              {item.detail}
-            </span>
+            <span className="text-soft">{item.detail}</span>
           </span>
-          <span className={`badge status-${item.status}`}>{item.status}</span>
+          <span className={`badge status-${item.status}`}>{CHECK_LABEL[item.status]}</span>
         </div>
       ))}
-
-      <div className="ledger-rule" />
-
-      <h3>Tee EIS taotluseni</h3>
-      <ol className="numbered-steps">
-        {result.next_steps.map((step, i) => (
-          <li key={i}>{step}</li>
-        ))}
-      </ol>
     </div>
   );
 }

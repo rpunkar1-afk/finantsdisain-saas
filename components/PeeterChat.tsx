@@ -56,7 +56,12 @@ export default function PeeterChat() {
       .then((r) => {
         if (stale) return;
         setResult(r);
-        // Sama tulemus avaneb /vke vaates, kust saab raporti koostada.
+        // Sama tulemus avaneb täisvaates, kust saab raporti koostada.
+        if (r.ky) {
+          try {
+            localStorage.setItem("finantsdisain_ky_v1", JSON.stringify(r.ky));
+          } catch {}
+        }
         if (r.vke) {
           try {
             localStorage.setItem(
@@ -72,7 +77,7 @@ export default function PeeterChat() {
           } catch {}
         }
       })
-      .catch((err) => !stale && setFailure(err.message));
+      .catch((err) => !stale && setFailure(err instanceof TypeError ? "ühendus puudub" : err.message));
     return () => {
       stale = true;
     };

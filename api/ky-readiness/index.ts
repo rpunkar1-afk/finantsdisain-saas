@@ -33,6 +33,15 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: `Puuduvad väljad: ${missing.join(", ")}` }, 400);
   }
 
+  const inRange = (v: unknown, max: number) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
+  const valid =
+    inRange(input.ky_debt_ratio, 1) &&
+    inRange(input.maintenance_fund_coverage, 1000) &&
+    ["two_thirds_majority", "simple_majority", "missing"].includes(input.general_meeting_decision) &&
+    ["A", "B", "C", "D", "E", "F", "G", "none"].includes(input.energy_label) &&
+    ["engaged", "not_engaged"].includes(input.technical_consultant);
+  if (!valid) return jsonResponse({ error: "Mõni väärtus on vale või lubatud piiridest väljas." }, 422);
+
   try {
     const result = checkKYReadiness(input);
     return jsonResponse(result, 200);

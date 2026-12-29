@@ -25,11 +25,6 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    return jsonResponse({ error: "Server misconfiguration: ANTHROPIC_API_KEY puudub" }, 500);
-  }
-
   let body: RequestBody;
   try {
     body = (await req.json()) as RequestBody;
@@ -48,6 +43,11 @@ export default async function handler(req: Request): Promise<Response> {
   const validationErrors = validateDocumentInput(typeConfig, body.input);
   if (validationErrors.length > 0) {
     return jsonResponse({ error: "Sisend ei kehti", errors: validationErrors }, 422);
+  }
+
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    return jsonResponse({ error: "Dokumente ei saa praegu koostada: tehisaru võti on lisamata." }, 503);
   }
 
   try {
@@ -70,7 +70,14 @@ export default async function handler(req: Request): Promise<Response> {
 
     return jsonResponse(document, 200);
   } catch (err) {
-    return jsonResponse({ error: "Dokumendi genereerimine ebaõnnestus" }, 502);
+    console.error("Dokumendi genereerimine ebaõnnestus:", err);
+    const reason = String(err);
+    const error = reason.includes("credit balance")
+      ? "Dokumente ei saa praegu koostada: tehisaru kontol pole krediiti."
+      : reason.includes("authentication_error")
+        ? "Dokumente ei saa praegu koostada: tehisaru võti ei kehti."
+        : "Dokumendi koostamine ebaõnnestus.";
+    return jsonResponse({ error }, 502);
   }
 }
 

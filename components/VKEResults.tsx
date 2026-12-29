@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { computeCostStructure, type NormalizedStatement } from "../lib/normalization";
 import { shownStatus } from "../lib/grants/status";
@@ -28,7 +29,15 @@ export default function VKEResults({ result, entityName, statement, isDemo, onEd
   const { score, actions } = result;
   const summary = statement ? computeCostStructure(statement) : null;
   const income = statement?.transactions.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0) ?? 0;
-  const grants = result.grants?.map((g) => ({ ...g, shown: shownStatus(g) })).filter((g) => g.shown !== "suletud");
+  // Salvestatud tulemuses olev toetuste nimekiri võib olla vananenud: küsi värske.
+  const [fresh, setFresh] = useState(result.grants);
+  useEffect(() => {
+    fetch("/api/grants?segment=vke")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setFresh(d.grants))
+      .catch(() => {});
+  }, []);
+  const grants = fresh?.map((g) => ({ ...g, shown: shownStatus(g) })).filter((g) => g.shown !== "suletud");
 
   function makeReport() {
     const name = entityName || (isDemo ? "Näidisettevõte (näidisandmed)" : "Nimetu ettevõte");
