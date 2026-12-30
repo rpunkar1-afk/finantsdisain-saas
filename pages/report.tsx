@@ -82,7 +82,7 @@ export default function ReportPage() {
           <ReportView report={report} />
           {report.report_id && (
             <p className="text-soft mono" style={{ fontSize: "0.8rem", marginTop: "1rem" }}>
-              Link sellele raportile selles arvutis:{" "}
+              Raporti link kehtib 30 päeva. Igaüks, kellel on link, näeb raportit:{" "}
               <a className="report-link" href={`/report?id=${report.report_id}`}>/report?id={report.report_id}</a>
             </p>
           )}

@@ -61,9 +61,7 @@ export default async function handler(req: Request): Promise<Response> {
 
     try {
       const store = getStore("documents");
-      await store.setJSON(documentId, document, {
-        metadata: { type_id: body.typeId, generated_at: document.generated_at },
-      });
+      await store.setJSON(documentId, document);
     } catch (err) {
       console.error("Dokumendi blob salvestus ebaõnnestus:", err);
     }

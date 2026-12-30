@@ -7,6 +7,6 @@ import type { GeneratedDocument } from "./generate";
 
 export async function getGeneratedDocument(id: string): Promise<GeneratedDocument | null> {
   const store = getStore("documents");
-  const data = await store.get(id, { type: "json" });
+  const data = await store.getJSON(id);
   return (data as GeneratedDocument | null) ?? null;
 }

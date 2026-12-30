@@ -21,9 +21,9 @@ export default async function handler(req: Request): Promise<Response> {
     }
     try {
       const reportsStore = getStore("reports");
-      const data = await reportsStore.get(reportId, { type: "json" });
+      const data = await reportsStore.getJSON(reportId);
       if (!data) {
-        return jsonResponse({ error: `Raportit id="${reportId}" ei leitud` }, 404);
+        return jsonResponse({ error: `Raportit id="${reportId}" ei leitud või on aegunud` }, 404);
       }
       return jsonResponse(data, 200);
     } catch (err) {
@@ -64,11 +64,11 @@ export default async function handler(req: Request): Promise<Response> {
 
     try {
       const reportsStore = getStore("reports");
-      await reportsStore.setJSON(reportId, report, {
-        metadata: { entity_name: input.profile.entity_name, generated_at: report.generated_at },
-      });
+      await reportsStore.setJSON(reportId, report);
     } catch (err) {
-      console.error("Raporti blob salvestus ebaõnnestus:", err);
+      console.error("Raporti salvestus ebaõnnestus:", err);
+      // Ilma salvestiseta oleks link katki, seega ei anna seda välja.
+      delete report.report_id;
     }
 
     return jsonResponse(report, 200);
@@ -80,6 +80,6 @@ export default async function handler(req: Request): Promise<Response> {
 function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" },
   });
 }

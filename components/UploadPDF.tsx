@@ -81,7 +81,6 @@ export default function UploadPDF({ onComplete }: UploadPDFProps) {
       period_end: periodEnds.length > 0 ? periodEnds.sort().reverse()[0] : null,
       transactions: results.flatMap((r) => r.transactions),
       warnings: results.flatMap((r) => r.warnings),
-      statement_blob_id: results[0]?.statement_blob_id ?? "",
     };
   }
 
