@@ -35,7 +35,7 @@ test("tundmatu või vigane raporti ID annab 404", async () => {
 test("raport salvestub ja avaneb lingiga", async () => {
   const input = {
     profile: { entity_name: "Test OÜ", segment: "vke", period_analyzed: "2026" },
-    scoringResult: { score: 70, risk_level: "keskmine", breakdown: [], recommendations: [] },
+    scoringResult: { score: 70, risk_level: "keskmine", strengths: [], weaknesses: [], breakdown: [] },
     actionPlan: [], matchedGrants: [],
   };
   const r = await fetch(`${BASE}/api/report`, {
