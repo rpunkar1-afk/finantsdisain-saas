@@ -8,7 +8,7 @@
 import { generateDocument, type GeneratedDocument } from "../../lib/documents/generate";
 import { getDocumentType } from "../../lib/documents/registry";
 import { validateDocumentInput } from "../../lib/documents/validate";
-import { getStore } from "@netlify/blobs";
+import { getStore } from "../../lib/storage";
 import { randomUUID } from "crypto";
 
 export const config = {
@@ -23,11 +23,6 @@ interface RequestBody {
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
-  }
-
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    return jsonResponse({ error: "Server misconfiguration: ANTHROPIC_API_KEY puudub" }, 500);
   }
 
   let body: RequestBody;
@@ -50,6 +45,11 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Sisend ei kehti", errors: validationErrors }, 422);
   }
 
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    return jsonResponse({ error: "Dokumente ei saa praegu koostada: tehisaru võti on lisamata." }, 503);
+  }
+
   try {
     const documentId = randomUUID();
     const document: GeneratedDocument = await generateDocument(
@@ -61,16 +61,21 @@ export default async function handler(req: Request): Promise<Response> {
 
     try {
       const store = getStore("documents");
-      await store.setJSON(documentId, document, {
-        metadata: { type_id: body.typeId, generated_at: document.generated_at },
-      });
+      await store.setJSON(documentId, document);
     } catch (err) {
       console.error("Dokumendi blob salvestus ebaõnnestus:", err);
     }
 
     return jsonResponse(document, 200);
   } catch (err) {
-    return jsonResponse({ error: "Dokumendi genereerimine ebaõnnestus" }, 502);
+    console.error("Dokumendi genereerimine ebaõnnestus:", err);
+    const reason = String(err);
+    const error = reason.includes("credit balance")
+      ? "Dokumente ei saa praegu koostada: tehisaru kontol pole krediiti."
+      : reason.includes("authentication_error")
+        ? "Dokumente ei saa praegu koostada: tehisaru võti ei kehti."
+        : "Dokumendi koostamine ebaõnnestus.";
+    return jsonResponse({ error }, 502);
   }
 }
 

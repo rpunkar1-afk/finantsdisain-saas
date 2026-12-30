@@ -21,6 +21,10 @@ export default function ReportView({ report }: ReportViewProps) {
       <h1>{report.profile.entity_name}</h1>
       <p className="text-soft">{report.profile.period_analyzed}</p>
 
+      <p className="no-print">
+        <button type="button" className="button" onClick={() => window.print()}>Prindi või salvesta PDF</button>
+      </p>
+
       <div className="ledger-rule" />
 
       {sectionOrder.map((key) => {
@@ -29,7 +33,7 @@ export default function ReportView({ report }: ReportViewProps) {
         return (
           <div key={key} className="card">
             <h2>{section.heading}</h2>
-            <p>{section.narrative}</p>
+            <p style={{ whiteSpace: "pre-line" }}>{section.narrative}</p>
           </div>
         );
       })}

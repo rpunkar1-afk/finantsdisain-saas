@@ -55,7 +55,7 @@ export default function DocumentResult({ document, config, onReset }: DocumentRe
         </a>
         {onReset && (
           <button className="button secondary" onClick={onReset}>
-            Genereeri uuesti
+            Muuda andmeid
           </button>
         )}
       </div>

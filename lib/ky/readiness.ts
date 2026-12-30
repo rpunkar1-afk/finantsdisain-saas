@@ -47,7 +47,7 @@ function checkGeneralMeeting(decision: GeneralMeetingDecision): ChecklistItem {
       label: "Üldkoosoleku otsus",
       status: "warning",
       detail:
-        "Ainult lihthäälteenamus (50%) saavutatud. Osad laenuandjad võivad nõuda kõrgemat häälteenamust — kontrollige konkreetse laenutoote nõudeid.",
+        "Ainult lihthäälteenamus (50%) saavutatud. Osad laenuandjad võivad nõuda kõrgemat häälteenamust — kontrolli konkreetse laenutoote nõudeid.",
     };
   }
   return {
@@ -64,7 +64,7 @@ function checkMaintenanceFund(coverage: number): ChecklistItem {
       id: "maintenance_fund",
       label: "Hooldusfondi kate",
       status: "ok",
-      detail: `Kate ${coverage.toFixed(2)} EUR/m² — tugev tase.`,
+      detail: `Kate ${coverage.toFixed(2)} EUR/m² kuus — tugev tase.`,
     };
   }
   if (coverage >= 0.5) {
@@ -72,14 +72,14 @@ function checkMaintenanceFund(coverage: number): ChecklistItem {
       id: "maintenance_fund",
       label: "Hooldusfondi kate",
       status: "warning",
-      detail: `Kate ${coverage.toFixed(2)} EUR/m² — vastuvõetav, kuid madalam tase võib nõrgendada taotlust.`,
+      detail: `Kate ${coverage.toFixed(2)} EUR/m² kuus — vastuvõetav, kuid madalam tase võib nõrgendada taotlust.`,
     };
   }
   return {
     id: "maintenance_fund",
     label: "Hooldusfondi kate",
     status: "blocked",
-    detail: `Kate ${coverage.toFixed(2)} EUR/m² on alla 0.5 EUR/m² miinimumi — suurendage sissemakseid enne taotlust.`,
+    detail: `Kate ${coverage.toFixed(2)} EUR/m² kuus on alla 0.5 EUR/m² kuus miinimumi — suurenda sissemakseid enne taotlust.`,
   };
 }
 
@@ -153,42 +153,42 @@ function buildNextSteps(checklist: ChecklistItem[]): string[] {
 
   if (byId("general_meeting").status === "blocked") {
     steps.push(
-      "Kutsuge kokku üldkoosolek ja saavutage otsus laenu/investeeringu kohta (soovitavalt 2/3 häälteenamusega).",
+      "Kutsu kokku üldkoosolek ja tee otsus laenu/investeeringu kohta (soovitavalt 2/3 häälteenamusega).",
     );
   } else if (byId("general_meeting").status === "warning") {
     steps.push(
-      "Kontrollige, kas sihtlaenuandja nõuab 2/3 häälteenamust — vajadusel kutsuge kokku uus üldkoosolek.",
+      "Kontrolli, kas laenuandja nõuab 2/3 häälteenamust, ja vajadusel kutsu kokku uus üldkoosolek.",
     );
   }
 
   if (byId("energy_label").status === "blocked") {
-    steps.push("Tellige sertifitseeritud eksperdilt energiaaudit ja energiamärgis.");
+    steps.push("Telli sertifitseeritud eksperdilt energiaaudit ja energiamärgis.");
   }
 
   if (byId("technical_consultant").status === "warning") {
-    steps.push("Kaasake tehniline konsultant projekti ettevalmistamiseks ja eelarve koostamiseks.");
+    steps.push("Kaasa tehniline konsultant projekti ettevalmistamiseks ja eelarve koostamiseks.");
   }
 
   if (byId("debt_ratio").status === "blocked") {
-    steps.push("Vähendage liikmete võlgnevusi alla 10% (soovitavalt alla 5%) enne taotluse esitamist.");
+    steps.push("Vähenda liikmete võlgnevusi alla 10% (soovitavalt alla 5%) enne taotluse esitamist.");
   } else if (byId("debt_ratio").status === "warning") {
-    steps.push("Jätkake võlgnevuste sissenõudmist, et jõuda alla 5% taseme.");
+    steps.push("Jätka võlgnevuste sissenõudmist, et jõuda alla 5% taseme.");
   }
 
   if (byId("maintenance_fund").status === "blocked") {
-    steps.push("Suurendage hooldusfondi sissemakseid, et tõsta kate vähemalt 0.5 EUR/m² tasemele.");
+    steps.push("Suurenda hooldusfondi sissemakseid, et tõsta kate vähemalt 0.5 EUR/m² kuus tasemele.");
   } else if (byId("maintenance_fund").status === "warning") {
-    steps.push("Kaaluge hooldusfondi sissemaksete suurendamist üle 1.0 EUR/m² taseme, tugevamaks taotluseks.");
+    steps.push("Kaalu hooldusfondi sissemaksete suurendamist üle 1.0 EUR/m² kuus taseme, tugevamaks taotluseks.");
   }
 
   const blocked = checklist.some((c) => c.status === "blocked");
   if (!blocked) {
     steps.push(
-      "Koostage taotlusdokumendid (üldkoosoleku protokoll, hooldusfondi väljavõte, energiamärgis, tehniline kirjeldus) ja esitage taotlus EIS portaali kaudu.",
+      "Pane kokku dokumendid: üldkoosoleku protokoll, hooldusfondi väljavõte, energiamärgis ja tehniline kirjeldus. Küsi pangalt laenutingimused ja vaata toetuste lehelt, kas mõni voor on avatud.",
     );
   } else {
     steps.push(
-      "Kõrvaldage ülaltoodud blokeerivad puudujäägid enne EIS taotluse esitamist.",
+      "Kõrvalda enne laenu või toetuse taotlemist takistused.",
     );
   }
 

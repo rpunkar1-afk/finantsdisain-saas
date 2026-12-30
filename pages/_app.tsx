@@ -13,17 +13,17 @@ export default function App({ Component, pageProps }: AppProps) {
         <div className="nav-left">
           <Link href="/" className="nav-brand">
             <span className="nav-mark" aria-hidden="true" />
-            Finantsdisain AI
+            Finantsdisain
           </Link>
           <div className="nav-links">
             <Link href="/tooruum" className={isActive("/tooruum") ? "active" : ""}>
               Tööruum
             </Link>
             <Link href="/vke" className={isActive("/vke") ? "active" : ""}>
-              VKE
+              Ettevõttele
             </Link>
             <Link href="/ky" className={isActive("/ky") ? "active" : ""}>
-              KÜ
+              Ühistule
             </Link>
             <Link href="/grants" className={isActive("/grants") ? "active" : ""}>
               Toetused
@@ -31,7 +31,7 @@ export default function App({ Component, pageProps }: AppProps) {
           </div>
         </div>
         <Link href="/peeter" className="button small">
-          Alusta
+          Küsi Peetrilt
         </Link>
       </nav>
       <Component {...pageProps} />

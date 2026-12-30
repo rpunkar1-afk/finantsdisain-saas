@@ -18,3 +18,8 @@
 *.log
 npm-debug.log*
 *.tsbuildinfo
+
+# lokaalsed salvestised (pangaväljavõtted, raportid)
+/.data
+
+/.claude

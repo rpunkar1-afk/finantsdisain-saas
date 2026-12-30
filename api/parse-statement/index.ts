@@ -9,8 +9,6 @@
 // Toetab: Nordea, Swedbank, SEB pangaväljavõtted
 
 import Anthropic from "@anthropic-ai/sdk";
-import { getStore } from "@netlify/blobs";
-import { randomUUID } from "crypto";
 
 export const config = {
   path: "/api/parse-statement",
@@ -31,7 +29,6 @@ export interface ParseStatementResult {
   period_end: string | null;
   transactions: ParsedTransaction[];
   warnings: string[];
-  statement_blob_id: string; // Samm 12: viide salvestatud ekstraheeritud tekstile
 }
 
 interface ParseStatementRequestBody {
@@ -71,24 +68,6 @@ Reeglid:
 - Vasta ainult JSON objektiga, mitte millegi muuga`;
 
 export default async function handler(req: Request): Promise<Response> {
-  if (req.method === "GET") {
-    const url = new URL(req.url);
-    const blobId = url.searchParams.get("blob_id");
-    if (!blobId) {
-      return jsonResponse({ error: "Query param 'blob_id' on kohustuslik GET päringul" }, 400);
-    }
-    try {
-      const statementsStore = getStore("statements");
-      const data = await statementsStore.get(blobId, { type: "text" });
-      if (!data) {
-        return jsonResponse({ error: `Salvestist id="${blobId}" ei leitud` }, 404);
-      }
-      return jsonResponse({ text: data }, 200);
-    } catch (err) {
-      return jsonResponse({ error: "Teksti taastamine ebaõnnestus" }, 500);
-    }
-  }
-
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
@@ -113,17 +92,12 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Väli 'text' puudub või on tühi" }, 400);
   }
 
-  // Samm 12: salvesta ekstraheeritud tekst Netlify Blobs-i (asendab varasemat raw-PDF salvestust)
-  const statementBlobId = randomUUID();
-  try {
-    const statementsStore = getStore("statements");
-    await statementsStore.set(statementBlobId, rawText, {
-      metadata: { filename: body.filename || "statement.pdf", uploaded_at: new Date().toISOString() },
-    });
-  } catch (err) {
-    console.error("Statement blob salvestus ebaõnnestus:", err);
+  // Leht saadab kuni 20 000 märgi kaupa; piir kaitseb Claude API kulu kuritarvitamise eest.
+  if (rawText.length > 40_000) {
+    return jsonResponse({ error: "Tekst on ühe päringu jaoks liiga pikk." }, 413);
   }
 
+  // Väljavõtte teksti ei salvestata: see on tundlik ja leht seda hiljem ei vaja.
   const anthropic = new Anthropic({ apiKey });
 
   let result: ParseStatementResult;
@@ -155,7 +129,6 @@ export default async function handler(req: Request): Promise<Response> {
       .trim();
 
     result = JSON.parse(cleaned) as ParseStatementResult;
-    result.statement_blob_id = statementBlobId;
   } catch (err) {
     return jsonResponse(
       { error: "Struktureeritud andmete ekstraheerimine ebaõnnestus" },
@@ -176,6 +149,6 @@ export default async function handler(req: Request): Promise<Response> {
 function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" },
   });
 }

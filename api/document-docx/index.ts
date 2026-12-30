@@ -93,6 +93,7 @@ export default async function handler(req: Request): Promise<Response> {
     status: 200,
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Cache-Control": "private, no-store",
       "Content-Disposition": `attachment; filename="${config.id}-${id}.docx"`,
     },
   });

@@ -1,274 +1,230 @@
-import { useState, useRef, useEffect } from "react";
-import { getDocumentType } from "../lib/documents/registry";
-import type { GeneratedDocument } from "../lib/documents/generate";
-import DocumentResult from "./DocumentResult";
-import UploadPDF from "./UploadPDF";
-import { computeCostStructure } from "../lib/normalization";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { UNKNOWN, display, nextQuestion, parse, questions, resolveResult, type Answers, type Result } from "../lib/chat/flow";
+import { shownStatus } from "../lib/grants/status";
 
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
+const STORAGE_KEY = "finantsdisain_chat_v1";
+const VKE_KEY = "finantsdisain_vke_v1";
+
+async function call(url: string, body?: unknown) {
+  const res = await fetch(
+    url,
+    body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+  );
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Päring ebaõnnestus (${res.status})`);
+  return res.json();
 }
-
-interface PendingConfirmation {
-  field_id: string;
-  label: string;
-  value: string;
-  unit?: string;
-}
-
-const INITIAL_MESSAGE: ChatMessage = {
-  role: "assistant",
-  content:
-    "Tere. Räägi mulle lühidalt, mis olukorras su ettevõte või korteriühistu on ja mida vajad — laenutaotlust, finantsülevaadet, äriplaani vms. Alustame sealt.",
-};
 
 export default function PeeterChat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
-  const [input, setInput] = useState("");
-  const [documentTypeId, setDocumentTypeId] = useState<string | null>(null);
-  const [collected, setCollected] = useState<Record<string, string | number>>({});
-  const [pending, setPending] = useState<PendingConfirmation | null>(null);
-  const [confirmValue, setConfirmValue] = useState("");
-  const [pendingNote, setPendingNote] = useState<string | null>(null);
-  const [readyToGenerate, setReadyToGenerate] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [generating, setGenerating] = useState(false);
-  const [document, setDocument] = useState<GeneratedDocument | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [editing, setEditing] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [restored, setRestored] = useState(false);
+  const [wide, setWide] = useState(true);
+  const now = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
 
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, pending, readyToGenerate, document]);
-
-  async function sendTurn(nextMessages: ChatMessage[]) {
-    setLoading(true);
-    setError(null);
     try {
-      const res = await fetch("/api/peeter-chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages, documentTypeId, collected }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `Vestlus ebaõnnestus (${res.status})`);
-      }
-      const data = await res.json();
-      setMessages([...nextMessages, { role: "assistant", content: data.reply }]);
-      if (data.documentTypeId) setDocumentTypeId(data.documentTypeId);
-      if (data.fieldUpdates && Object.keys(data.fieldUpdates).length > 0) {
-        setCollected((prev) => ({ ...prev, ...data.fieldUpdates }));
-      }
-      setPending(data.pendingConfirmation ?? null);
-      if (data.pendingConfirmation) setConfirmValue(data.pendingConfirmation.value);
-      setReadyToGenerate(!!data.readyToGenerate);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
-    }
-  }
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved) setAnswers(saved);
+    } catch {}
+    setWide(window.matchMedia("(min-width: 800px)").matches);
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+    } catch {}
+  }, [answers, restored]);
 
-  function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    if (!input.trim() || loading) return;
-    const next: ChatMessage[] = [...messages, { role: "user", content: input.trim() }];
-    setMessages(next);
-    setInput("");
-    sendTurn(next);
-  }
+  const list = questions(answers);
+  const current = (editing && list.find((q) => q.id === editing)) || nextQuestion(answers);
+  const done = restored && !current;
 
-  function handleConfirm() {
-    if (!pending) return;
-    const numValue = Number(confirmValue.replace(",", "."));
-    setCollected((prev) => ({ ...prev, [pending.field_id]: Number.isFinite(numValue) ? numValue : confirmValue }));
-    const confirmMsg: ChatMessage = {
-      role: "user",
-      content: `[Kinnitatud: ${pending.label} = ${confirmValue}${pending.unit ? " " + pending.unit : ""}]`,
+  useEffect(() => {
+    setResult(null);
+    setFailure(null);
+    if (!done) return;
+    let stale = false;
+    resolveResult(answers, call, shownStatus)
+      .then((r) => {
+        if (stale) return;
+        setResult(r);
+        // Sama tulemus avaneb täisvaates, kust saab raporti koostada.
+        if (r.ky) {
+          try {
+            localStorage.setItem("finantsdisain_ky_v1", JSON.stringify(r.ky));
+          } catch {}
+        }
+        if (r.vke) {
+          try {
+            localStorage.setItem(
+              VKE_KEY,
+              JSON.stringify({
+                step: 3,
+                form: { entity_name: "", cash: "", payments: "", ...r.vke.form },
+                statement: null,
+                source: "käsitsi",
+                result: { score: r.vke.score, actions: r.vke.actions, grants: r.vke.grants },
+              }),
+            );
+          } catch {}
+        }
+      })
+      .catch((err) => !stale && setFailure(err instanceof TypeError ? "ühendus puudub" : err.message));
+    return () => {
+      stale = true;
     };
-    setPending(null);
-    setPendingNote(null);
-    const next = [...messages, confirmMsg];
-    setMessages(next);
-    sendTurn(next);
+  }, [done, answers, attempt]);
+
+  // Telefonis peab uus küsimus näha olema.
+  useEffect(() => {
+    if (!moved.current) return;
+    now.current?.scrollIntoView({ block: "nearest" });
+    now.current?.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
+  }, [current?.id, result, failure]);
+
+  function answer(id: string, value: string) {
+    moved.current = true;
+    setAnswers((a) => ({ ...a, [id]: value }));
+    setEditing(null);
+    setText("");
+    setNote(null);
   }
 
-  function handleReject() {
-    if (!pending) return;
-    setPending(null);
-    setPendingNote(null);
-    setInput(`${pending.label}: `);
+  function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!current) return;
+    const parsed = parse(current, text);
+    if ("error" in parsed) setNote(parsed.error);
+    else answer(current.id, parsed.value);
   }
 
-  // Pangaväljavõte: püsikulude osakaal arvutatakse deterministlikult (lib/normalization) ja läheb
-  // kasutajale KINNITAMISEKS, nagu iga teine number. Vestlusse ajalukku midagi ei lisata.
-  function handleStatementDone(_parsed: unknown, norm: Parameters<typeof computeCostStructure>[0]) {
-    const field = config?.fields.find((f) => f.id === "cost_structure");
-    if (!field) return;
-    const summary = computeCostStructure(norm);
-    if (summary.ratio === null) {
-      setError("Väljavõttes ei leitud väljaminekuid, püsikulude osakaalu ei saa arvutada. Sisesta see käsitsi.");
-      return;
-    }
-    setPending({ field_id: field.id, label: field.label, value: summary.ratio.toFixed(2), unit: field.unit });
-    setConfirmValue(summary.ratio.toFixed(2));
-    setPendingNote(
-      `Väljavõttest (${summary.transactionCount} tehingut, ${summary.periodStart ?? "?"} – ${summary.periodEnd ?? "?"}): ` +
-        `püsikulud ${summary.fixedCosts.toFixed(2)} € kogukuludest ${summary.totalExpenses.toFixed(2)} €. ` +
-        `Kategooriad on automaatsed, kontrolli ja paranda vajadusel.`,
-    );
+  function edit(id: string) {
+    moved.current = true;
+    setEditing(id);
+    setText("");
+    setNote(null);
   }
 
-  async function handleGenerate() {
-    if (!documentTypeId) return;
-    setGenerating(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/generate-document", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ typeId: documentTypeId, input: collected }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `Genereerimine ebaõnnestus (${res.status})`);
-      }
-      const data: GeneratedDocument = await res.json();
-      setDocument(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setGenerating(false);
-    }
+  function reset() {
+    if (!window.confirm("Kustutan selle vestluse ja alustan uuesti?")) return;
+    setAnswers({});
+    setEditing(null);
+    setNote(null);
   }
 
-  const config = documentTypeId ? getDocumentType(documentTypeId) : undefined;
+  if (!restored) return <p className="text-soft">Laen vestlust…</p>;
 
-  if (document && config) {
-    return (
-      <div>
-        <div className="eyebrow">{config.title} — genereeritud vestluse põhjal</div>
-        <DocumentResult document={document} config={config} />
-      </div>
-    );
-  }
+  const answered = list.filter((q) => q.id in answers);
 
   return (
-    <div>
-      <div
-        style={{
-          background: "var(--color-surface)",
-          border: "1px solid var(--color-line)",
-          borderRadius: "var(--radius)",
-          padding: "1.25rem",
-          maxHeight: 480,
-          overflowY: "auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.9rem",
-        }}
-      >
-        {config && (
-          <div className="eyebrow" style={{ marginBottom: 0 }}>
-            Koostame: {config.title}
-          </div>
-        )}
-        {messages.map((m, i) => (
-          <div
-            key={i}
-            style={{
-              alignSelf: m.role === "user" ? "flex-end" : "flex-start",
-              maxWidth: "80%",
-              background: m.role === "user" ? "var(--color-accent-soft)" : "var(--color-surface-2)",
-              color: "var(--color-ink)",
-              padding: "0.6rem 0.9rem",
-              borderRadius: "var(--radius)",
-              fontSize: "0.9rem",
-              lineHeight: 1.5,
-              whiteSpace: "pre-wrap",
-            }}
-          >
-            {m.content}
+    <div className="chat">
+      <div className="card talk">
+        {answered.filter((q) => q.id !== current?.id).map((q) => (
+          <div className="turn" key={q.id}>
+            <p className="turn-q">{q.text}</p>
+            <p className="turn-a">{display(q, answers[q.id])}</p>
           </div>
         ))}
-        {loading && (
-          <div style={{ alignSelf: "flex-start", color: "var(--color-ink-faint)", fontSize: "0.85rem" }}>
-            Peeter mõtleb…
-          </div>
-        )}
-        <div ref={scrollRef} />
+
+        <div ref={now} aria-live="polite">
+          {current && (
+            <>
+              <h2 className="question" tabIndex={-1} data-focus>{current.text}</h2>
+              {current.help && <p className="text-soft">{current.help}</p>}
+              <div className="answers">
+                {current.options?.map((o) => (
+                  <button type="button" className="answer" key={o.value} onClick={() => answer(current.id, o.value)}>
+                    {o.label}
+                  </button>
+                ))}
+                {current.unknown && (
+                  <button type="button" className="answer" onClick={() => answer(current.id, UNKNOWN)}>
+                    {current.unknown}
+                  </button>
+                )}
+              </div>
+              <form className="reply" onSubmit={send} noValidate>
+                <label htmlFor="reply">{current.number ? `Sinu vastus (${current.number.unit})` : "Või kirjuta oma sõnadega"}</label>
+                <div>
+                  <input
+                    id="reply"
+                    value={text}
+                    inputMode={current.number && !current.unknown ? "decimal" : "text"}
+                    autoComplete="off"
+                    onChange={(e) => setText(e.target.value)}
+                    aria-invalid={!!note}
+                    aria-describedby="reply-note"
+                  />
+                  <button type="submit" className="button">Saada</button>
+                </div>
+                <p id="reply-note" className="field-error">{note}</p>
+              </form>
+            </>
+          )}
+
+          {done && !result && !failure && <p className="text-soft">Koostan tulemust…</p>}
+          {done && failure && (
+            <div className="error-box" role="alert">
+              <p>Tulemust ei õnnestunud koostada: {failure}. Sinu vastused on alles.</p>
+              <button type="button" className="button" data-focus onClick={() => setAttempt((n) => n + 1)}>
+                Proovi uuesti
+              </button>
+            </div>
+          )}
+          {done && result && (
+            <section className="outcome">
+              <h2 tabIndex={-1} data-focus>{result.title}</h2>
+              {result.score !== undefined && (
+                <p>
+                  <span className="outcome-score">{result.score}</span> / 100{" "}
+                  <span className={`badge risk-${result.risk}`}>{result.risk} risk</span>
+                </p>
+              )}
+              <p>{result.text}</p>
+              <ul>{result.steps.map((s, i) => <li key={i}>{s}</li>)}</ul>
+              <div className="answers">
+                {result.links.map((l) =>
+                  l.external ? (
+                    <a key={l.href + l.label} className="button secondary" href={l.href} target="_blank" rel="noreferrer">{l.label}</a>
+                  ) : (
+                    <Link key={l.href} className="button" href={l.href}>{l.label}</Link>
+                  ),
+                )}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
 
-      {pending && (
-        <div className="card" style={{ marginTop: "0.75rem" }}>
-          <div className="eyebrow" style={{ marginBottom: "0.4rem" }}>
-            Kinnita number enne salvestamist
-          </div>
-          <p style={{ marginTop: 0, marginBottom: "0.6rem" }}>{pending.label}</p>
-          {pendingNote && (
-            <p className="text-soft" style={{ marginTop: 0, fontSize: "0.85rem" }}>
-              {pendingNote}
-            </p>
-          )}
-          <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
-            <input
-              type="number"
-              value={confirmValue}
-              onChange={(e) => setConfirmValue(e.target.value)}
-              style={{ maxWidth: 180 }}
-            />
-            {pending.unit && <span className="text-soft">{pending.unit}</span>}
-            <button className="button" onClick={handleConfirm} disabled={loading}>
-              Kinnita
-            </button>
-            <button className="button secondary" onClick={handleReject} disabled={loading}>
-              Muuda
-            </button>
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="error-box" style={{ marginTop: "0.75rem" }}>
-          {error}
-        </div>
-      )}
-
-      {readyToGenerate && !pending && (
-        <div className="card" style={{ marginTop: "0.75rem" }}>
-          <p style={{ marginTop: 0 }}>Kõik vajalik on kogutud. Valmis genereerima {config?.title.toLowerCase()}.</p>
-          <button className="button" onClick={handleGenerate} disabled={generating}>
-            {generating ? "Genereerin…" : `Genereeri ${config?.title.toLowerCase()}`}
-          </button>
-        </div>
-      )}
-
-      {!pending && !readyToGenerate && config?.fields.some((f) => f.id === "cost_structure") && !("cost_structure" in collected) && (
-        <div className="card" style={{ marginTop: "0.75rem" }}>
-          <p className="text-soft" style={{ marginTop: 0, fontSize: "0.85rem" }}>
-            Valikuline: lae üles pangaväljavõte, siis arvutan püsikulude osakaalu ise (sa kinnitad selle).
-          </p>
-          <UploadPDF onComplete={handleStatementDone} />
-        </div>
-      )}
-
-      {!pending && !readyToGenerate && (
-        <form onSubmit={handleSend} style={{ display: "flex", gap: "0.6rem", marginTop: "0.75rem" }}>
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Kirjuta vastus…"
-            style={{ flex: 1 }}
-            disabled={loading}
-          />
-          <button type="submit" className="button" disabled={loading || !input.trim()}>
-            Saada
-          </button>
-        </form>
-      )}
+      <details className="sheet file" open={wide} onToggle={(e) => setWide(e.currentTarget.open)}>
+        <summary>
+          Sinu toimik{answered.length > 0 && ` · ${answered.length}/${list.length}`}
+        </summary>
+        <ul>
+          {list.map((q) => (
+            <li key={q.id} className={q.id === current?.id ? "active" : ""}>
+              <span>
+                <small>{q.label}</small>
+                {q.id in answers ? <strong>{display(q, answers[q.id])}</strong> : <em>puudu</em>}
+              </span>
+              {q.id in answers && (
+                <button type="button" onClick={() => edit(q.id)} aria-label={`Muuda: ${q.label}`}>Muuda</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {answered.length > 0 && (
+          <button type="button" className="button secondary" onClick={reset}>Alusta uuesti</button>
+        )}
+      </details>
     </div>
   );
 }

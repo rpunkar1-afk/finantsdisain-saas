@@ -1,10 +1,8 @@
+# API marsruudid on kaustas app/api. Kaust api/ sisaldab ainult nende loogikat,
+# seepärast seda siin eraldi funktsioonidena ei avaldata.
 [build]
   command = "npm run build"
   publish = ".next"
-  functions = "api"
-
-[functions]
-  node_bundler = "esbuild"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"

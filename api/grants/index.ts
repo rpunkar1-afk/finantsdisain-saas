@@ -27,6 +27,9 @@ export interface GrantProgram {
   description: string;
   source_url: string;
   last_verified: string;
+  own_contribution?: string | null;
+  deadline_note?: string | null;
+  checked_via?: "leht" | "otsing" | null;
 }
 
 // Tuletab tegeliku staatuse kuupäevade põhjal, kui need on määratud.

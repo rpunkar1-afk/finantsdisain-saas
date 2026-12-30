@@ -2,32 +2,35 @@
   {
     "id": "eis-starditoetus",
     "name": "Starditoetus",
-    "provider": "EIS (Ettevõtluse ja Innovatsiooni Sihtasutus, endine EAS)",
+    "provider": "EIS",
     "target_segment": "vke",
     "status": "closed",
     "round_opens": null,
-    "round_closes": "2022-08-31",
-    "round_notes": "Taotlusvoor SULETUD. Taotlemine lõppes 31.08.2022. Starditoetuse taotlemine avatakse uuesti 2023.a. – rahastust hakkab andma EASi ja KredExi ühendasutus. Uue meetme tingimused on väljatöötamisel.",
-    "max_amount_eur": 15000,
-    "funding_rate": "80% projekti maksumusest (omafinantseering vähemalt 20%)",
+    "round_closes": null,
+    "round_notes": "Allikad on vastuolus: EISi ingliskeelne leht märgib taotlemise suletuks, 2026. aasta märtsi materjal ütleb, et voor on avatud kuni raha jätkub.",
+    "max_amount_eur": 20000,
+    "funding_rate": "",
     "requirements": [
-      "Alustaval ettevõtja, kelle ettevõtte asutamisest ei ole möödas rohkem kui 24 kuud",
-      "Kohustuslik läbida eelnõustamine ja saada eelhinnang kohalikus maakondlikus arenduskeskuses enne taotluse esitamist",
-      "Kohustus saavutada tulemused: töökohtade loomine ja müügitulu kasv"
+      "Ettevõte on kuni 3 aastat vana",
+      "Eelhinnang maakondlikust arenduskeskusest",
+      "Täiskohaga töökoht 3 kuu jooksul"
     ],
     "description": "Toetus arengupotentsiaaliga, alustavate ettevõtete loomiseks, mille kaudu laiendatakse piirkondlikku ettevõtlust ja eksportijate ridu. Toetuse eesmärk on aidata alustaval ettevõtjal käivitada ettevõte äriplaanis kirjeldatud viisil ja jõuda soovitud tulemuseni.",
-    "source_url": "https://www.rtk.ee/meede-alustava-ettevotja-starditoetus",
-    "last_verified": "2026-09-28"
+    "source_url": "https://eis.ee/en/services/start-up-grant/",
+    "last_verified": "2026-09-28",
+    "checked_via": null,
+    "own_contribution": "vähemalt 5000 €",
+    "deadline_note": null
   },
   {
     "id": "eis-tootearendustootaja-toetus",
     "name": "Ettevõtja teadus- ja arendustöötaja toetus",
     "provider": "EIS",
     "target_segment": "vke",
-    "status": "closed",
+    "status": "upcoming",
     "round_opens": "2027-02-01T09:00:00+03:00",
     "round_closes": null,
-    "round_notes": "5. taotlusvoor lõppenud. Järgmine voor avatakse 2027. aasta veebruaris.",
+    "round_notes": "5. voor on lõppenud. EIS kavatseb järgmise vooru avada 2027. aasta veebruaris.",
     "max_amount_eur": null,
     "funding_rate": "Kuni 50% T&A töötajale makstud tulumaksust",
     "requirements": [
@@ -39,19 +42,22 @@
     ],
     "description": "Toetab T&A töötajate värbamist ja hoidmist, eesmärgiga suurendada erasektori T&A mahtu. Kolmeaastane pilootmeede. Toetus makstakse Maksu- ja Tolliameti andmete põhjal.",
     "source_url": "https://eis.ee/en/services/grant-for-companies-research-and-development-employees/",
-    "last_verified": "2026-09-28"
+    "last_verified": "2026-12-29",
+    "checked_via": "otsing",
+    "own_contribution": null,
+    "deadline_note": null
   },
   {
     "id": "eis-ky-rekonstrueerimistoetus",
     "name": "Korterelamu rekonstrueerimistoetus",
-    "provider": "EIS (KredEx)",
+    "provider": "EIS",
     "target_segment": "ky",
     "status": "closed",
     "round_opens": null,
     "round_closes": null,
-    "round_notes": "Mitmeaastane programm (2022-2027), kogueelarve 330 miljonit eurot. Kolmas voor avati 15.09.2025 kell 11:00 ja suleti 15.10.2025 kell 17:00 (eelarve 80M€, jaotatud kolme sihtrühma vahel: suurus, muinsuskaitse, naabruskonnapõhine). Teise vooru enamik alamvoore on suletud. Jätkuvad kuni 01.10.2025 või kuni raha otsa saab: Hiiu maakond (eelarve 6M€), Ida-Viru maakond (eelarve 10M€), Suured korterelamud (eelarve 20M€).",
-    "max_amount_eur": 1000000,
-    "funding_rate": "kuni 50% sõltuvalt regioonist",
+    "round_notes": "Viimane leitud üleriigiline voor (80 miljonit eurot) suleti 15.10.2025. 2027. aasta voorust teadet ei leidunud.",
+    "max_amount_eur": null,
+    "funding_rate": "30–50% sõltuvalt asukohast",
     "requirements": [
       "Korterelamu ehitatud enne 2000. aastat",
       "Vähemalt 80% korteriomanditest füüsiliste isikute (või riigi/KOV) omandis",
@@ -59,9 +65,12 @@
       "Üldkoosoleku otsus rekonstrueerimise ja toetuse taotlemise kohta",
       "Soovitatav: energiaaudit lähtedokumendina enne taotlust"
     ],
-    "description": "Suurim ja tuntuim EIS/KredEx meede korterelamute terviklikuks rekonstrueerimiseks: fassaad, katus, aknad, küte, ventilatsioon, lift, keldri soojustus. Toetab ka eraldi tegevusena gaasikütte, ahjukütte või elektrikütte asendamist taastuvenergial põhinevate küttesüsteemidega või korterelamute liitmist kaugküttevõrguga.",
+    "description": "Korterelamu terviklik rekonstrueerimine: näiteks fassaad, katus, aknad, küte ja ventilatsioon.",
     "source_url": "https://eis.ee/en/services/kodudkorda/",
-    "last_verified": "2026-09-28"
+    "last_verified": "2026-12-29",
+    "checked_via": "otsing",
+    "own_contribution": null,
+    "deadline_note": null
   },
   {
     "id": "rtk-kagu-eesti-ettevotlus-2021-2027",
@@ -71,39 +80,44 @@
     "status": "open",
     "round_opens": "2025-09-01",
     "round_closes": "2028-12-31",
-    "round_notes": "Voorud maakondade põhiselt. Võru maakonna voor on suletud vahendite lõppemise tõttu. Voorud suletakse vahendite lõppemisel või hiljemalt 31.12.2028.",
-    "max_amount_eur": null,
-    "funding_rate": "",
+    "round_notes": "Allikad on vastuolus: RTK voorude prognoos (07.12.2026) näitab vooru avatuna, teine RTK leht ütleb, et 2026. aasta II voor on suletud. Võru maakonna voor on suletud.",
+    "max_amount_eur": 60000,
+    "funding_rate": "kuni 60% abikõlblikest kuludest",
     "requirements": [
-      "Mikro- ja väikeettevõtja",
-      "Tegevus peab toimuma Kagu-Eesti piirkonnas (Põlva, Võru või Valga maakonnas)"
+      "Mikro- või väikeettevõte Põlva, Võru või Valga maakonnas",
+      "Tegutsenud vähemalt 36 kuud",
+      "Vähemalt 1 töötaja",
+      "Toetus 20 000–60 000 €"
     ],
     "description": "Toetuse eesmärk on aidata kaasa Kagu-Eesti piirkonna arengule, toetades ettevõtluse arengut ja uuendusmeelsust ning mitmekesisemate töövõimaluste teket. Suunatud Kagu-Eesti mikro- ja väikeettevõtjatele.",
     "source_url": "https://rtk.ee/kagu-eesti-ettevotluse-arengutoetuse-andmine-2021-2027",
-    "last_verified": "2026-09-28"
+    "last_verified": "2026-09-28",
+    "checked_via": null,
+    "own_contribution": "vähemalt 40%",
+    "deadline_note": "või kuni raha jätkub"
   },
   {
     "id": "pria-konkurentsivoime-investeering",
     "name": "Maapiirkonna ettevõtjate konkurentsivõime suurendamise investeeringutoetus",
     "provider": "PRIA",
     "target_segment": "vke",
-    "status": "open",
+    "status": "closed",
     "round_opens": "2024-08-28",
     "round_closes": null,
-    "round_notes": "Taotluste vastuvõtt on avatud kuni taotlusvooru eelarveliste vahendite lõppemiseni. Uued tingimused kehtivad alates 01.02.2026.",
+    "round_notes": "PRIA lõpetas taotluste vastuvõtu 12.06.2026, sest taotletud summa ületas eelarve. Vabaneva raha korral võidakse vastuvõtt uuesti avada.",
     "max_amount_eur": 200000,
-    "funding_rate": "15-40%",
+    "funding_rate": "15–65% abikõlblikest kuludest",
     "requirements": [
-      "1-49 töötajaga mikro- ja väikeettevõtjad",
-      "Vähemalt 2 aastat tegutsenud",
-      "Müügitulu vähemalt 40 000 eurot kahel viimasel majandusaastal",
-      "Tegevuskoht maalises või väikelinnalises asustuspiirkonnas (välja arvatud Tallinnaga piirnevad vallad)",
-      "Projekt peab suurendama konkurentsivõimet uudse tehnoloogia, IT-lahenduse või ressursitõhususe parandamise kaudu",
-      "Minimaalne toetus 10 000 eurot taotluse kohta"
+      "Vähemalt 2 majandusaastat tegutsenud",
+      "Müügitulu vähemalt 40 000 € kahel taotlemisele eelnenud aastal",
+      "Toetus vähemalt 10 000 € taotluse kohta"
     ],
     "description": "Toetus maapiirkondades tegutsevate mikro- ja väikeettevõtjate konkurentsivõime suurendamiseks materiaalse/immateriaalse vara soetamiseks või ehitise ehitamiseks. Toetatakse uute tehnoloogiate, IT-lahenduste või ressursitõhususe parandamise projekte.",
     "source_url": "https://www.pria.ee/toetused/konkurentsivoime-suurendamise-investeeringutoetus",
-    "last_verified": "2026-09-28"
+    "last_verified": "2026-12-29",
+    "checked_via": "otsing",
+    "own_contribution": null,
+    "deadline_note": null
   },
   {
     "id": "kik-elektriauto-laadimistaristu",
@@ -111,18 +125,23 @@
     "provider": "KIK",
     "target_segment": "ky",
     "status": "open",
-    "round_opens": null,
-    "round_closes": null,
-    "round_notes": "Voor on avatud kuni eelarve ammendumiseni. Taotlusvooru eelarve on 900 300 eurot.",
+    "round_opens": "2025-08-25",
+    "round_closes": "2028-12-31",
+    "round_notes": "KIKi II kvartali aruande järgi on voor avatud. I kvartali aruanne märgib teisi kuupäevi (25.02–10.04.2026), kontrolli enne taotlemist. 2026. aasta septembris laienes toetus Tallinna lähivaldadele.",
     "max_amount_eur": null,
-    "funding_rate": "",
+    "funding_rate": "alates 615 € laadija kohta",
     "requirements": [
-      "Taotleja on korteriühistu või kohaliku omavalitsuse üksus",
-      "Projekti kinnistu asukoht on Eesti, välja arvatud Tallinna ja Tartu linn"
+      "Korteriühistu või kohalik omavalitsus",
+      "Kortermaja juures vähemalt 10 parkimiskohta",
+      "Ehitusluba või -teatis ei ole väljastatud pärast 10.03.2021",
+      "Taristu kasutab ainult taastuvenergiat"
     ],
     "description": "Toetus elektriauto laadimispunktide rajamiseks ning nende toimimiseks vajaliku elektrivõimsuse suurendamiseks korteriühistutele ja kohalikele omavalitsustele. Eesmärk on soodustada elektrisõidukite kasutamist ja aidata kaasa transpordisektori kasvuhoonegaaside heite vähendamisele.",
     "source_url": "https://kik.ee/et/toetatavad-tegevused/elektriauto-laadimistaristu-toetus",
-    "last_verified": "2026-09-28"
+    "last_verified": "2026-12-29",
+    "checked_via": "otsing",
+    "own_contribution": null,
+    "deadline_note": "või kuni raha jätkub"
   },
   {
     "id": "kik-ringmajanduse-programm",
@@ -143,6 +162,74 @@
     ],
     "description": "Programm toetab ringmajanduse põhimõtete kasutuselevõttu keskkonnakorralduse, jäätme- ja maapõuevaldkonnas. Toetatakse EMAS ja EL ökomärgise saamist, ohtlike jäätmete kogumisringi korraldamist, maapõue valdkonna tegevusi ning jäätmehoolduse arendamist.",
     "source_url": "https://kik.ee/et/toetatavad-tegevused/ringmajanduse-programm",
-    "last_verified": "2026-09-28"
+    "last_verified": "2026-09-28",
+    "checked_via": null,
+    "own_contribution": null,
+    "deadline_note": null
+  },
+  {
+    "id": "kik-toostussumbioos",
+    "name": "Tööstussümbioosi lahenduste rakendamine",
+    "provider": "KIK",
+    "target_segment": "vke",
+    "status": "open",
+    "round_opens": "2026-10-16",
+    "round_closes": null,
+    "deadline_note": "Kuni raha jätkub",
+    "round_notes": "Vooru eelarve on 205 776,86 €. KIKi uudise järgi avati voor 16.10.2026; üks KIKi leht näitab veel „avanemas“.",
+    "max_amount_eur": 200000,
+    "funding_rate": "kuni 70% abikõlblikest kuludest",
+    "own_contribution": "vähemalt 30%",
+    "requirements": [
+      "Ettevõte või muu organisatsioon",
+      "Toetus vähemalt 5000 € projekti kohta"
+    ],
+    "description": "Ühe ettevõtte jääkide või kõrvalsaaduste kasutamine teise toorainena.",
+    "source_url": "https://kik.ee/et/toetatavad-tegevused/toostussumbioosi-lahenduste-rakendamine",
+    "last_verified": "2026-12-29",
+    "checked_via": "otsing"
+  },
+  {
+    "id": "rtk-ky-kriisivalmidus-2026",
+    "name": "Korteriühistute kriisivalmiduse suurendamine 2026",
+    "provider": "RTK",
+    "target_segment": "ky",
+    "status": "closed",
+    "round_opens": "2026-04-27",
+    "round_closes": "2026-11-30",
+    "deadline_note": null,
+    "round_notes": "Voor suleti eelarve ammendumise tõttu.",
+    "max_amount_eur": 10000,
+    "funding_rate": "",
+    "own_contribution": null,
+    "requirements": [
+      "Taotleja on korteriühistu"
+    ],
+    "description": "Generaatori ja varutoite ühenduse soetamine kortermajale.",
+    "source_url": "https://rtk.ee/korteriuhistule-kriisivalmiduse-suurendamine-2026",
+    "last_verified": "2026-12-29",
+    "checked_via": "otsing"
+  },
+  {
+    "id": "rtk-ky-varjumiskoht-2026",
+    "name": "Korteriühistule varjumiskoha kohandamine 2026",
+    "provider": "RTK",
+    "target_segment": "ky",
+    "status": "open",
+    "round_opens": "2026-02-02",
+    "round_closes": null,
+    "deadline_note": null,
+    "round_notes": "Voor avati 02.02.2026. Kas see on veel avatud, otsingust ei selgunud.",
+    "max_amount_eur": 35000,
+    "funding_rate": "",
+    "own_contribution": null,
+    "requirements": [
+      "Hoone suletud netopind vähemalt 1200 m²",
+      "Vähemalt 80% korteritest eraisikute omandis"
+    ],
+    "description": "Kortermaja ruumide kohandamine varjumiskohaks.",
+    "source_url": "https://rtk.ee/korteriuhistule-varjumiskoha-kohandamine-2026",
+    "last_verified": "",
+    "checked_via": null
   }
 ]

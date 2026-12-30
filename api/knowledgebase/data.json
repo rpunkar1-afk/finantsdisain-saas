@@ -24,11 +24,11 @@
       "1. Juhatuse ettepanek: juhatus koostab investeeringu/renoveerimise ettepaneku koos esialgse eelarvega.",
       "2. Energiaaudit (soovitatav enne üldkoosolekut): annab objektiivse lähtepunkti ja tugevdab hilisemat taotlust.",
       "3. Üldkoosoleku kokkukutsumine: seaduslik etteteatamistähtaeg, päevakorra avalikustamine liikmetele.",
-      "4. Üldkoosoleku otsus: enamik laenuandjaid ja EIS/KredEx meetmeid eeldavad kvalifitseeritud (2/3) häälteenamust suuremate investeeringute puhul; osad väiksemad otsused piisavad lihthäälteenamusest.",
+      "4. Üldkoosoleku otsus: enamik laenuandjaid ja EIS meetmeid eeldavad kvalifitseeritud (2/3) häälteenamust suuremate investeeringute puhul; osad väiksemad otsused piisavad lihthäälteenamusest.",
       "5. Tehnilise konsultandi/projekteerija kaasamine: koostatakse tehniline kirjeldus ja täpsem eelarve.",
-      "6. Rahastuse struktureerimine: omafinantseering + toetus (kui kohaldub) + pangalaen/KredEx laen.",
+      "6. Rahastuse struktureerimine: omafinantseering + toetus (kui kohaldub) + pangalaen/EIS laen.",
       "7. Taotluse koostamine ja esitamine: E-toetuse keskkond (EIS meetmete puhul) või panga enda taotlusvorm.",
-      "8. Menetlusperiood: KredEx/EIS suuremate meetmete puhul sageli mitu kuud.",
+      "8. Menetlusperiood: EIS suuremate meetmete puhul sageli mitu kuud.",
       "9. Lepingu sõlmimine ja tööde teostamine: sageli etapiviisiline väljamakse vastavalt tehtud tööde mahule.",
       "10. Aruandlus: toetuse saanud projektid peavad esitama kuluaruande ja tõendavad dokumendid."
     ]
@@ -56,7 +56,7 @@
       "Struktuurifondid (Euroopa Regionaalarengu Fond, ERF): kanaliseeritakse Eestisse RTK ja EIS kaudu, rahastavad regionaalarengut, ettevõtluse konkurentsivõimet ja energiatõhusust.",
       "Ühtekuuluvusfond: suunatud suurematele infrastruktuuri- ja keskkonnaprojektidele, harva otse üksikettevõttele.",
       "Taaste- ja vastupidavusrahastu (RRF): COVID-järgne fond, Eestis kasutatud mh korterelamute rekonstrueerimistoetuse rahastamiseks.",
-      "InvestEU: Euroopa Investeerimispanga grupi kaudu antavad käendused ja laenuinstrumendid, sageli vahendatud kohalike pankade kaudu (nt KredEx käendus).",
+      "InvestEU: Euroopa Investeerimispanga grupi kaudu antavad käendused ja laenuinstrumendid, sageli vahendatud kohalike pankade kaudu (nt EIS käendus).",
       "Vähese tähtsusega abi (de minimis) reegel: enamik EIS/RTK VKE toetusi antakse selle raames — piirmäär on 300 000 EUR kolme majandusaasta jooksul ettevõtja kohta (2023-2027 perioodil kehtiv piirmäär, kontrollida kehtivust taotlemise hetkel).",
       "Otsetaotlused Euroopa Komisjonile (nt Horizon Europe) — mõeldud pigem suurematele/innovatiivsematele projektidele, mitte tüüpilisele VKE-le või KÜ-le; nõuab tavaliselt rahvusvahelist konsortsiumi."
     ]

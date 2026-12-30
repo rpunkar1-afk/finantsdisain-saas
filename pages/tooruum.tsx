@@ -15,8 +15,8 @@ const TILES: Tile[] = [
   { letter: "K", title: "KPI raport", description: "Juhtimisarvestuse ülevaade kuu või kvartali kohta.", color: "purple", href: "/tools/kpi-raport" },
   {
     letter: "P",
-    title: "Projektitaotlus",
-    description: "Üldkoosoleku otsus, hooldusfond, energiamärgis — tee EIS taotluseni.",
+    title: "Ühistu valmisolek",
+    description: "Üldkoosoleku otsus, hooldusfond, võlad ja energiamärgis: mida enne laenu teha.",
     color: "purple",
     href: "/ky",
   },
@@ -80,30 +80,15 @@ export default function Tooruum() {
         ))}
       </div>
 
-      <div className="stat-strip">
-        <div>
-          <span className="stat-number">22 000+</span>
-          <span className="stat-label">Eesti korteriühistut potentsiaalses sihtrühmas</span>
-        </div>
-        <div>
-          <span className="stat-number">640M€+</span>
-          <span className="stat-label">KÜ-de laenumaht Eesti pangandusturul</span>
-        </div>
-        <div>
-          <span className="stat-number">0</span>
-          <span className="stat-label">Otsest konkurenti KÜ laenuvalmiduse hindamises</span>
-        </div>
-      </div>
-
       <div className="ledger-rule" />
 
       <h2>Protsess</h2>
       <ol className="numbered-steps">
-        <li>Laadige üles pangaväljavõte (VKE) või vastake KÜ küsimustikule.</li>
-        <li>Saate deterministliku 0–100 skoori ja riskitaseme koos põhjendusega.</li>
-        <li>Saate prioriseeritud tegevuskava nõrkade kohtade parandamiseks.</li>
-        <li>Vaadake sobivaid toetusprogramme (EIS, RTK, PRIA, KIK).</li>
-        <li>Genereerige lõplik raport taotluse ettevalmistamiseks.</li>
+        <li>Ettevõte: laadi üles pangaväljavõte. Ühistu: vasta viiele küsimusele.</li>
+        <li>Saad skoori 0–100 ja riskitaseme koos põhjendusega.</li>
+        <li>Saad tegevused nõrkade kohtade parandamiseks, tähtsuse järjekorras.</li>
+        <li>Kontrolli, millised toetused (EIS, RTK, PRIA, KIK) sulle sobivad.</li>
+        <li>Koosta raport taotluse ettevalmistamiseks.</li>
       </ol>
     </div>
   );

@@ -1,217 +1,189 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Head from "next/head";
+import Link from "next/link";
 import { useRouter } from "next/router";
-import ReadinessCard from "../components/ReadinessCard";
-import type { KYReadinessInput, KYReadinessResult } from "../lib/ky/readiness";
-import type { GrantProgram } from "../api/grants";
+import ReadinessCard, { CHECK_LABEL } from "../components/ReadinessCard";
+import type { KYReadinessResult } from "../lib/ky/readiness";
 
-const GENERAL_MEETING_OPTIONS = [
-  { value: "two_thirds_majority", label: "2/3 häälteenamus saavutatud" },
-  { value: "simple_majority", label: "50% (lihthäälteenamus) saavutatud" },
-  { value: "missing", label: "Otsus puudub" },
+const KEY = "finantsdisain_ky_v1";
+type Form = Record<string, string>;
+
+const NUMBERS = [
+  { id: "debt_percent", label: "Liikmete võlad, % majanduskuludest", help: "Küsi raamatupidajalt. Näiteks 4.", max: 100 },
+  { id: "maintenance_fund_coverage", label: "Hooldusfondi kate, €/m² kuus", help: "Küsi raamatupidajalt. Näiteks 0,8.", max: 1000 },
+];
+const SELECTS = [
+  { id: "general_meeting_decision", label: "Kas üldkoosolek on otsustanud?", options: [["two_thirds_majority", "Jah, vähemalt 2/3 poolt"], ["simple_majority", "Jah, üle poole poolt"], ["missing", "Otsust veel pole"]] },
+  { id: "energy_label", label: "Energiamärgis", options: [...["A", "B", "C", "D", "E", "F", "G"].map((l) => [l, l]), ["none", "Märgist pole"]] },
+  { id: "technical_consultant", label: "Kas tehniline konsultant on kaasatud?", options: [["engaged", "Jah"], ["not_engaged", "Ei"]] },
 ];
 
-const ENERGY_LABEL_OPTIONS = ["A", "B", "C", "D", "E", "F", "G", "none"];
+const parse = (v?: string) => (v && /^\d+([.,]\d+)?$/.test(v.trim()) ? Number(v.trim().replace(",", ".")) : NaN);
 
 export default function KY() {
   const router = useRouter();
-  const [entityName, setEntityName] = useState("");
-  const [form, setForm] = useState<KYReadinessInput>({
-    ky_debt_ratio: 0,
-    maintenance_fund_coverage: 0,
-    general_meeting_decision: "two_thirds_majority",
-    energy_label: "none",
-    technical_consultant: "not_engaged",
-  });
+  const [form, setForm] = useState<Form>({});
+  const [errors, setErrors] = useState<Form>({});
   const [result, setResult] = useState<KYReadinessResult | null>(null);
-  const [grants, setGrants] = useState<GrantProgram[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [restored, setRestored] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (saved) {
+        setForm(saved.form);
+        setResult(saved.result);
+      }
+    } catch {}
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ form, result }));
+    } catch {}
+  }, [form, result, restored]);
+
+  function set(id: string, v: string) {
+    setForm((f) => ({ ...f, [id]: v }));
+    setErrors((e) => ({ ...e, [id]: "" }));
+    setResult(null); // muudetud andmetega ei tohi vana tulemus alles jääda
+  }
+
+  async function submit(e?: React.FormEvent) {
+    e?.preventDefault();
+    const found: Form = {};
+    for (const n of NUMBERS) {
+      const v = parse(form[n.id]);
+      if (Number.isNaN(v)) found[n.id] = "Kirjuta number.";
+      else if (v > n.max) found[n.id] = `Arv saab olla kuni ${n.max}.`;
+    }
+    for (const s of SELECTS) if (!form[s.id]) found[s.id] = "Vali vastus.";
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
+    }
+
+    setFailure(null);
     setLoading(true);
     try {
       const res = await fetch("/api/ky-readiness", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ky_debt_ratio: parse(form.debt_percent) / 100,
+          maintenance_fund_coverage: parse(form.maintenance_fund_coverage),
+          general_meeting_decision: form.general_meeting_decision,
+          energy_label: form.energy_label,
+          technical_consultant: form.technical_consultant,
+        }),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `Kontroll ebaõnnestus (${res.status})`);
-      }
-      const data: KYReadinessResult = await res.json();
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
       setResult(data);
-
-      const grantsRes = await fetch("/api/grants?segment=ky&status=open");
-      if (grantsRes.ok) {
-        const { grants: g } = await grantsRes.json();
-        setGrants(g);
-      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setFailure(err instanceof TypeError ? "Ühendus puudub." : err instanceof Error && err.message ? err.message : "Kontroll ebaõnnestus.");
     } finally {
       setLoading(false);
     }
   }
 
-  function handleGenerateReport() {
+  function report() {
     if (!result) return;
-    const reportInput = {
-      profile: {
-        entity_name: entityName || "Nimetu korteriühistu",
-        segment: "ky",
-        period_analyzed: "Manuaalne sisend",
-      },
-      scoringResult: {
-        score: result.score,
-        risk_level: result.risk_level,
-        strengths: [],
-        weaknesses: result.checklist.filter((c) => c.status !== "ok").map((c) => `${c.label}: ${c.detail}`),
-        breakdown: [],
-      },
-      kyReadiness: {
-        overall_ready: result.overall_ready,
-        checklist_summary: result.checklist.map((c) => `${c.label}: ${c.status}`).join("; "),
-        next_steps: result.next_steps,
-      },
-      matchedGrants: (grants ?? []).map((g) => ({
-        id: g.id,
-        name: g.name,
-        provider: g.provider,
-        max_amount_eur: g.max_amount_eur,
-        funding_rate: g.funding_rate,
-      })),
-    };
-    sessionStorage.setItem("finantsdisain_report_input", JSON.stringify(reportInput));
+    sessionStorage.setItem(
+      "finantsdisain_report_input",
+      JSON.stringify({
+        profile: { entity_name: form.entity_name || "Nimetu korteriühistu", segment: "ky", period_analyzed: "Käsitsi sisestatud andmed" },
+        scoringResult: {
+          score: result.score,
+          risk_level: result.risk_level,
+          strengths: result.checklist.filter((c) => c.status === "ok").map((c) => `${c.label}: ${c.detail}`),
+          weaknesses: result.checklist.filter((c) => c.status !== "ok").map((c) => `${c.label}: ${c.detail}`),
+          breakdown: [],
+        },
+        kyReadiness: {
+          overall_ready: result.overall_ready,
+          checklist_summary: result.checklist.map((c) => `${c.label}: ${CHECK_LABEL[c.status]}`).join("; "),
+          next_steps: result.next_steps,
+        },
+        matchedGrants: [],
+      }),
+    );
     router.push("/report");
   }
 
+  function reset() {
+    if (!window.confirm("Kustutan sisestatud andmed ja tulemuse?")) return;
+    setForm({});
+    setErrors({});
+    setResult(null);
+  }
+
+  const problem = (id: string) => errors[id] && <p className="field-error">{errors[id]}</p>;
+
   return (
     <div className="page">
-      <div className="eyebrow">Korteriühistu</div>
-      <h1>KÜ valmisoleku kontroll</h1>
+      <Head>
+        <title>Korteriühistu valmisolek – Finantsdisain</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
+      <h1>Kas ühistu on remondilaenuks valmis?</h1>
+      <p className="text-soft">Viis küsimust. Vastused jäävad sinu brauserisse.</p>
 
-        <div className="card">
-          <p className="text-soft" style={{ marginTop: 0 }}>
-            Pole kindel, kas täisanalüüs on praegu mõttekas? Täitke 2-minutiline eelkvalifitseerimise
-            vorm — saate kiire suuna, kuhu edasi minna.
-          </p>
-          <a
-            className="button secondary small"
-            href="https://tally.so/r/9q0pgQ"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Kiirvorm →
-          </a>
+      <form onSubmit={submit} className="card" noValidate>
+        <div className="field">
+          <label htmlFor="entity_name">Ühistu nimi (pole kohustuslik)</label>
+          <input id="entity_name" type="text" value={form.entity_name ?? ""} onChange={(e) => setForm({ ...form, entity_name: e.target.value })} />
         </div>
-
-      <form onSubmit={handleSubmit}>
-        <div className="card">
-          <div className="field">
-            <label>Korteriühistu nimi</label>
-            <input type="text" value={entityName} onChange={(e) => setEntityName(e.target.value)} />
+        {NUMBERS.map((n) => (
+          <div className="field" key={n.id}>
+            <label htmlFor={n.id}>{n.label}</label>
+            <input id={n.id} inputMode="decimal" value={form[n.id] ?? ""} onChange={(e) => set(n.id, e.target.value)} aria-invalid={!!errors[n.id]} />
+            <p className="text-soft hint">{n.help}</p>
+            {problem(n.id)}
           </div>
-          <div className="grid-2">
-            <div className="field">
-              <label>Liikmete võlgnevused (osakaal, nt 0.05 = 5%)</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="1"
-                required
-                value={form.ky_debt_ratio}
-                onChange={(e) => setForm({ ...form, ky_debt_ratio: parseFloat(e.target.value) })}
-              />
-            </div>
-            <div className="field">
-              <label>Hooldusfondi kate (EUR/m²)</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                required
-                value={form.maintenance_fund_coverage}
-                onChange={(e) => setForm({ ...form, maintenance_fund_coverage: parseFloat(e.target.value) })}
-              />
-            </div>
-            <div className="field">
-              <label>Üldkoosoleku otsus</label>
-              <select
-                value={form.general_meeting_decision}
-                onChange={(e) =>
-                  setForm({ ...form, general_meeting_decision: e.target.value as KYReadinessInput["general_meeting_decision"] })
-                }
-              >
-                {GENERAL_MEETING_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label>Energiamärgis</label>
-              <select
-                value={form.energy_label}
-                onChange={(e) => setForm({ ...form, energy_label: e.target.value as KYReadinessInput["energy_label"] })}
-              >
-                {ENERGY_LABEL_OPTIONS.map((l) => (
-                  <option key={l} value={l}>
-                    {l === "none" ? "Puudub" : l}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label>Tehniline konsultant</label>
-              <select
-                value={form.technical_consultant}
-                onChange={(e) =>
-                  setForm({ ...form, technical_consultant: e.target.value as KYReadinessInput["technical_consultant"] })
-                }
-              >
-                <option value="engaged">Kaasatud</option>
-                <option value="not_engaged">Mitte kaasatud</option>
-              </select>
-            </div>
+        ))}
+        {SELECTS.map((s) => (
+          <div className="field" key={s.id}>
+            <label htmlFor={s.id}>{s.label}</label>
+            <select id={s.id} value={form[s.id] ?? ""} onChange={(e) => set(s.id, e.target.value)} aria-invalid={!!errors[s.id]}>
+              <option value="">Vali</option>
+              {s.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            {problem(s.id)}
           </div>
-          <button className="button" type="submit" disabled={loading}>
-            {loading ? "Kontrollin…" : "Kontrolli valmisolekut"}
-          </button>
-        </div>
+        ))}
+        <button className="button" type="submit" disabled={loading}>
+          {loading ? "Kontrollin…" : "Kontrolli valmisolekut"}
+        </button>
       </form>
 
-      {error && <div className="error-box">{error}</div>}
+      {failure && (
+        <div className="error-box" role="alert">
+          <p>{failure} Sinu andmed on alles.</p>
+          <button type="button" className="button" onClick={() => submit()}>Proovi uuesti</button>
+        </div>
+      )}
 
       {result && (
-        <>
-          <div className="ledger-rule" />
-          <h2>Tulemus</h2>
+        <div aria-live="polite">
           <ReadinessCard result={result} />
-
-          {grants && grants.length > 0 && (
-            <div className="card">
-              <h3>Sobivad toetused</h3>
-              {grants.map((g) => (
-                <div key={g.id} className="breakdown-row">
-                  <span>{g.name}</span>
-                  <span className="text-soft mono" style={{ fontSize: "0.85rem" }}>
-                    {g.max_amount_eur ? `kuni ${g.max_amount_eur.toLocaleString("et-EE")} EUR` : g.funding_rate}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <button className="button" style={{ marginTop: "1.5rem" }} onClick={handleGenerateReport}>
-            Genereeri raport
-          </button>
-        </>
+          <div className="hero-actions">
+            <button type="button" className="button" onClick={report}>Koosta raport</button>
+            <Link className="button secondary" href="/grants">Vaata ühistu toetusi</Link>
+            <button type="button" className="button secondary" onClick={reset}>Alusta uuesti</button>
+          </div>
+        </div>
       )}
+
+      <p className="text-soft">
+        Ei tea veel vastuseid?{" "}
+        <a href="https://tally.so/r/9q0pgQ" target="_blank" rel="noopener noreferrer">Täida lühike kiirvorm</a>
+      </p>
     </div>
   );
 }
